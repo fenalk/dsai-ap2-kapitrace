@@ -244,7 +244,7 @@ Os testes usam `node:test`/`node:assert`, PostgreSQL 16 real em container Docker
 
 Especificação: [SPEC de CI com code review por IA](SPEC/SPEC-FDE/2026-11-18-ci-code-review-ia-merge.md).
 
-Todo PR para `main` roda o workflow **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Cada job é um check obrigatório: `secrets`, `unit`, `integration` (PostgreSQL 16 descartável no Docker do runner), `build-backend`, `frontend` (lint + build) e `e2e` (Chrome do runner). Esses jobs executam o código do PR com token somente leitura e sem secrets.
+Todo PR para `main` roda o workflow **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Cada job é um check obrigatório: `secrets`, `unit`, `integration` (PostgreSQL 16 descartável no Docker do runner), `build-backend`, `frontend` (lint + build), `e2e` (Chrome do runner) e `security` (ver [Segurança das dependências e do histórico](#segurança-das-dependências-e-do-histórico)). Esses jobs executam o código do PR com token somente leitura e sem secrets.
 
 Ao fim do CI, o workflow **AI Review** ([`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml)) roda a partir da branch `main` (o PR não altera o próprio revisor) e lê o PR apenas como texto pela API:
 
@@ -259,12 +259,44 @@ Ao fim do CI, o workflow **AI Review** ([`.github/workflows/ai-review.yml`](.git
 | `not_run` | pré-condição não atendida (check vermelho, draft, fork, head mudou): IA não é chamada |
 | `error` | DeepSeek indisponível, timeout, resposta fora do schema ou falha do job: nunca há merge |
 
-O merge automatizado também exige: autor com permissão `write`/`admin`, ausência da label `no-automerge`, trailers `Agent:`/`Spec:` em todos os commits quando o PR altera `src/**` ou `tests/**`, e nenhum caminho sensível (`.github/**`, `scripts/**`, `SPEC/**`, migrations/schema Prisma, `README.md`, `AGENTS.md`/`CLAUDE.md`, `.env*`, `package*.json`, diretórios de agentes, arquivos existentes em `prompts/sessoes/` e `metrics/`). Qualquer falha ou ambiguidade resulta em **não fazer merge**; os motivos ficam no comentário e no job summary.
+O merge automatizado também exige: autor com permissão `write`/`admin`, ausência da label `no-automerge`, trailers `Agent:`/`Spec:` em todos os commits quando o PR altera `src/**` ou `tests/**`, e nenhum caminho sensível (`.github/**`, `scripts/**`, `SPEC/**`, migrations/schema Prisma, `README.md`, `AGENTS.md`/`CLAUDE.md`, `.gitleaksignore`, `.env*`, `package*.json`, diretórios de agentes, arquivos existentes em `prompts/sessoes/` e `metrics/`). Qualquer falha ou ambiguidade resulta em **não fazer merge**; os motivos ficam no comentário e no job summary.
 
 - **Bloquear:** adicione a label `no-automerge` ao PR.
 - **Reexecutar:** use *Re-run* no run do AI Review ou *Actions → AI Review → Run workflow* (a partir de `main`) informando o número do PR.
-- **Configuração (administração do repositório):** proteção de `main` com PR e os seis checks acima obrigatórios; `GITHUB_TOKEN` somente leitura por padrão; secret `DEEPSEEK_API_KEY`; variáveis opcionais `DEEPSEEK_MODEL` (padrão `deepseek-chat`) e `DEEPSEEK_BASE_URL` (padrão `https://api.deepseek.com`); label `no-automerge` criada.
+- **Configuração (administração do repositório):** proteção de `main` com PR e os sete checks acima obrigatórios; `GITHUB_TOKEN` somente leitura por padrão; secret `DEEPSEEK_API_KEY`; variáveis opcionais `DEEPSEEK_MODEL` (padrão `deepseek-chat`) e `DEEPSEEK_BASE_URL` (padrão `https://api.deepseek.com`); label `no-automerge` criada.
 - Merges feitos pelo `GITHUB_TOKEN` não disparam novo CI no `push` em `main`; o SHA mesclado já passou pelo CI no PR.
+
+### Segurança das dependências e do histórico
+
+Especificação: [SPEC-FDE 008](SPEC/SPEC-FDE/2026-11-24-seguranca-segredos-dependencias.md).
+
+O job `security` do CI bloqueia o PR quando:
+
+- `npm audit` encontra alerta **crítico** em `src/backend` ou `src/frontend`, inclusive em dependência de desenvolvimento;
+- `npm audit --omit=dev` encontra alerta **alto** no que vai para produção;
+- o gitleaks v8.21.2 (imagem fixada por digest, sem rede, `--redact`) encontra um segredo no histórico da branch que não esteja em [`.gitleaksignore`](.gitleaksignore). O job varre só os commits alcançáveis pelo PR, sem `--log-opts=--all`, para que um segredo em outra branch não bloqueie um PR sem relação com ele. A varredura de todas as branches é a conferência local abaixo.
+
+O `.gitleaksignore` lista os achados já avaliados, cada um com o motivo. Hoje há só um: um `JWT_SECRET` fixo usado apenas nos testes, removido em `45b94f0`, que tem menos de 32 caracteres e por isso não serve para subir o backend. Esse arquivo é caminho sensível: uma entrada nova pode esconder um segredo real, então exige revisão humana.
+
+Para conferir localmente (sem instalar nada além do Docker):
+
+```bash
+npm --prefix src/backend audit --audit-level=high
+npm --prefix src/frontend audit --audit-level=high
+
+# Histórico completo, todas as branches; o relatório nunca mostra o valor (--redact)
+docker run --rm -v "$PWD:/repo:ro" \
+  ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46 \
+  git /repo --log-opts=--all --redact --no-banner
+```
+
+Se o Docker Desktop recusar o volume ("path is not shared"), crie o container com `docker create`, copie para dentro um clone do repositório com `docker cp <clone> <container>:/repo` e rode `docker start -a <container>`.
+
+**Histórico não reescrito.** Nenhuma credencial real foi commitada: além do achado acima, a varredura de 2026-11-24 achou dois `JWT_SECRET` antigos de desenvolvimento (`8915496` e `7514266`), também com menos de 32 caracteres e já removidos. Reescrever o histórico mudaria o hash de todos os commits, exigiria force-push em `main`, quebraria as referências de PRs, SPECs e trailers e não alcançaria os clones e o upstream. Cada ambiente (local e de deploy) deve usar um `JWT_SECRET` gerado aleatoriamente, com 32 caracteres ou mais, e diferente dos valores antigos.
+
+**Alertas aceitos.** Nenhum: em 2026-11-29, `npm audit` sai sem alertas (nem moderados) nos dois pacotes.
+
+Configuração manual do GitHub (administração): *Dependabot alerts* e *security updates*, *Secret scanning* com *push protection* e `security` entre os checks obrigatórios de `main`. Os PRs do Dependabot mexem em `package*.json` e por isso nunca recebem merge automático.
 
 ### Scripts Disponíveis (Backend)
 | Script        | Comando                  |

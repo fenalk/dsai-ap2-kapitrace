@@ -1,0 +1,7 @@
+# Achados do gitleaks já avaliados (SPEC/SPEC-FDE/2026-11-24-seguranca-segredos-dependencias.md, E3).
+# Cada entrada precisa de um comentário com o motivo. Este arquivo é caminho sensível: exige revisão humana.
+# Formato: <commit>:<arquivo>:<regra>:<linha>
+
+# JWT_SECRET fixo só de teste em tests/test-helper.ts (2026-10-01). Nunca usado fora dos testes,
+# tem menos de 32 caracteres (o backend atual não sobe com ele) e foi trocado por randomBytes em 45b94f0.
+23be8bce008383ee6b310e9e8026fff188aa1883:tests/test-helper.ts:generic-api-key:7

@@ -1,12 +1,13 @@
 // Deterministic rules shared by the review and publish jobs. Pure: no I/O.
-// SPEC/SPEC-FDE/2026-11-18-ci-code-review-ia-merge.md (sections 6 and 7.4).
+// SPEC/SPEC-FDE/2026-11-18-ci-code-review-ia-merge.md (sections 6 and 7.4);
+// 'security' and .gitleaksignore: SPEC/SPEC-FDE/2026-11-24-seguranca-segredos-dependencias.md (E3, E4).
 
 export const COMMENT_MARKER = '<!-- kapitrace-ai-review -->';
 export const BOT_LOGIN = 'github-actions[bot]';
 export const GITHUB_ACTIONS_APP = 'github-actions';
 export const BASE_BRANCH = 'main';
 export const BLOCK_LABEL = 'no-automerge';
-export const REQUIRED_CHECKS = Object.freeze(['secrets', 'unit', 'integration', 'build-backend', 'frontend', 'e2e']);
+export const REQUIRED_CHECKS = Object.freeze(['secrets', 'unit', 'integration', 'build-backend', 'frontend', 'e2e', 'security']);
 export const LIMITS = Object.freeze({ maxFiles: 100, maxDiffBytes: 120_000 });
 export const MAX_PR_COMMITS = 250; // GitHub API ceiling for GET /pulls/{n}/commits
 
@@ -16,7 +17,7 @@ const SENSITIVE_PREFIXES = [
 ];
 const SENSITIVE_EXACT = new Set([
   'src/backend/prisma/schema.prisma',
-  'README.md', '.gitignore', '.gitattributes', 'AGENTS.md', 'CLAUDE.md',
+  'README.md', '.gitignore', '.gitattributes', '.gitleaksignore', 'AGENTS.md', 'CLAUDE.md',
   'src/frontend/AGENTS.md', 'src/frontend/CLAUDE.md',
 ]);
 // Agent tool directories are matched as any path segment (conservative superset of D9).

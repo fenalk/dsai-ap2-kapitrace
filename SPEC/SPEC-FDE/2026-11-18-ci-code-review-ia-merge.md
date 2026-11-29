@@ -78,7 +78,7 @@ Os merges em `main` são feitos manualmente (ex.: PRs #5 e #7), sem revisão reg
 
 ### E4 — Configuração do repositório (operação, sem código)
 
-- Proteção da branch `main`: PR obrigatório, checks obrigatórios `secrets`, `unit`, `integration`, `build-backend`, `frontend`, `e2e`; sem aprovação humana obrigatória (D5).
+- Proteção da branch `main`: PR obrigatório, checks obrigatórios `secrets`, `unit`, `integration`, `build-backend`, `frontend`, `e2e`; sem aprovação humana obrigatória (D5). *(Anotação de 2026-11-29: a [SPEC-FDE 008](2026-11-24-seguranca-segredos-dependencias.md), E4, acrescenta o check obrigatório `security` e torna `.gitleaksignore` caminho sensível.)*
 - *Settings → Actions → General*: `GITHUB_TOKEN` com permissão de leitura por padrão (os workflows declaram as permissões que usam).
 - Secret `DEEPSEEK_API_KEY` em *Settings → Secrets and variables → Actions* (nunca em arquivo). Variáveis opcionais `DEEPSEEK_MODEL` e `DEEPSEEK_BASE_URL`.
 - Criar a label `no-automerge`.
