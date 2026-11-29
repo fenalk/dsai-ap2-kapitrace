@@ -274,7 +274,7 @@ O job `security` do CI bloqueia o PR quando:
 
 - `npm audit` encontra alerta **crítico** em `src/backend` ou `src/frontend`, inclusive em dependência de desenvolvimento;
 - `npm audit --omit=dev` encontra alerta **alto** no que vai para produção;
-- o gitleaks v8.21.2 (imagem fixada por digest, sem rede, `--redact`) encontra um segredo no histórico da branch que não esteja em [`.gitleaksignore`](.gitleaksignore).
+- o gitleaks v8.21.2 (imagem fixada por digest, sem rede, `--redact`) encontra um segredo no histórico da branch que não esteja em [`.gitleaksignore`](.gitleaksignore). O job varre só os commits alcançáveis pelo PR, sem `--log-opts=--all`, para que um segredo em outra branch não bloqueie um PR sem relação com ele. A varredura de todas as branches é a conferência local abaixo.
 
 O `.gitleaksignore` lista os achados já avaliados, cada um com o motivo. Hoje há só um: um `JWT_SECRET` fixo usado apenas nos testes, removido em `45b94f0`, que tem menos de 32 caracteres e por isso não serve para subir o backend. Esse arquivo é caminho sensível: uma entrada nova pode esconder um segredo real, então exige revisão humana.
 

@@ -136,9 +136,17 @@ jobs:
       # Alto bloqueia o que vai para produção.
       - run: npm --prefix src/backend audit --omit=dev --audit-level=high
       - run: npm --prefix src/frontend audit --omit=dev --audit-level=high
+      # Pull separado: falha de registro aparece como passo próprio, com tempo limitado.
+      - name: baixar gitleaks (v8.21.2)
+        timeout-minutes: 3
+        run: docker pull -q ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
       # Achados já avaliados ficam em .gitleaksignore (caminho sensível, revisão humana).
+      # Sem --log-opts=--all de propósito (SPEC-FDE 008, E4: histórico da branch): com fetch-depth: 0
+      # o checkout traz todas as branches, e um segredo em outra branch deixaria vermelho um PR sem relação.
+      # A varredura de todas as branches é a verificação local do CA4 (README).
       - name: gitleaks (v8.21.2)
+        timeout-minutes: 5
         run: >-
-          docker run --rm --network none -v "$GITHUB_WORKSPACE:/repo:ro"
+          docker run --rm --pull=never --network none -v "$GITHUB_WORKSPACE:/repo:ro"
           ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
           git /repo --redact --no-banner
