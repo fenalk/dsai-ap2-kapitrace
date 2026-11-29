@@ -30,7 +30,7 @@ Mantido conforme a [SPEC-FDE 005](SPEC-FDE/2026-11-19-governanca-specs.md). Ao m
 | SPEC-FDE 005 | [SPEC-FDE/2026-11-19-governanca-specs.md](SPEC-FDE/2026-11-19-governanca-specs.md) | implementada | — | PRs #15 e #16 (E5) | Só governança; nenhum requisito muda |
 | SPEC-FDE 006 | [SPEC-FDE/2026-11-24-experiencia-frontend.md](SPEC-FDE/2026-11-24-experiencia-frontend.md) | implementada | #35 (#36–#42) | PR #43 (SPEC); F1: PR #44; F2: PR #45; F3: PR #46; F4: PR #47; F5: PR #48; F6: PR #49 | Pendente: validação manual (seção 8, "Manual"). Substitui o stub `2026-09-30-frontend-architecture.md`. Não altera os textos de login da 002/003 |
 | SPEC-FDE 007 | [SPEC-FDE/2026-11-24-limite-tentativas-login.md](SPEC-FDE/2026-11-24-limite-tentativas-login.md) | implementada | #19 | PRs #54/#55 (SPEC); código: PR #59 | D1–D3 aprovadas com a recomendação. Pendente: validação manual. Pré-requisito do deploy (#20). Não altera a tela: o texto do 429 é da 002 |
-| SPEC-FDE 008 | [SPEC-FDE/2026-11-24-seguranca-segredos-dependencias.md](SPEC-FDE/2026-11-24-seguranca-segredos-dependencias.md) | aprovada | #56 | — | D1 (opção A), D2 e D3 aprovadas com a recomendação em 2026-11-29. Pré-requisito do deploy (#20). Não reescreve o histórico |
+| SPEC-FDE 008 | [SPEC-FDE/2026-11-24-seguranca-segredos-dependencias.md](SPEC-FDE/2026-11-24-seguranca-segredos-dependencias.md) | implementada | #56 | PR #65 (SPEC); código: PR #66 | D1 (opção A), D2 e D3 aprovadas com a recomendação em 2026-11-29. Pendentes: CA6, CA8 (Dependabot, push protection, `security` obrigatório) e CA9. Pré-requisito do deploy (#20). Não reescreve o histórico |
 
 "upstream" é o repositório de origem `hug0mgs/dsai-ap1-kapitrace`. Os demais números são issues/PRs deste repositório.
 
@@ -55,7 +55,7 @@ Legenda: ✅ concluída · 🔶 em andamento ou com pendência · ⏳ SPEC exist
 | 1.2 | #18 **SPEC-FDE 001**: validação manual com chaves reais | ✅ | 1.1 | Validada em 2026-11-27 com chaves reais: CA1–CA11 e CA13 OK, cotas adequadas. |
 | 1.3 | #20 **Deploy** (backend, frontend, Supabase, variáveis, CORS, verificação após subir) | ✏️ | 1.2, 1.4, 1.5 | Substitui o stub `2026-09-30-deployment-strategy.md`. Antes de escrever, definir onde hospedar. |
 | 1.4 | #19 **SPEC-FDE 007**: limite de tentativas no login e tempo de resposta | 🔶 | — | Código pronto; falta a validação manual da SPEC. Pendência de segurança da 002. Obrigatório antes de um deploy público (1.3). Inclui a enumeração por tempo de resposta e o log sanitizado. |
-| 1.5 | #56 **SPEC-FDE 008**: histórico sem segredos (gitleaks) e dependências sem alerta crítico/alto | ⏳ (`aprovada`) | — | Obrigatório antes do deploy (1.3): `next` com RCE crítico, `body-parser` e `follow-redirects` altos. Não reescreve o histórico. |
+| 1.5 | #56 **SPEC-FDE 008**: histórico sem segredos (gitleaks) e dependências sem alerta crítico/alto | 🔶 | — | Código na PR #66: 0 alertas no `npm audit`, job `security` no CI e achado do gitleaks registrado sem reescrever o histórico. Faltam a configuração do GitHub (CA8), a PR de teste (CA6) e a confirmação do `JWT_SECRET` (CA9). Obrigatório antes do deploy (1.3). |
 
 ### Fase 2 — Experiência básica
 
