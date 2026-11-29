@@ -47,7 +47,7 @@ src/frontend/src/
   components/             # RequireSession, Sidebar, Topbar
 tests/{unit,integration,e2e}/ + test-helper.ts, postgres-helper.ts, http-fixtures.ts
 .github/
-  workflows/ci.yml        # checks obrigatórios: secrets, unit, integration, build-backend, frontend, e2e
+  workflows/ci.yml        # checks obrigatórios: secrets, unit, integration, build-backend, frontend, e2e, security
   workflows/ai-review.yml # revisão por IA (DeepSeek) + merge automatizado fail-closed
   scripts/ai-review/      # decide_merge puro, regras, cliente DeepSeek, comentário
   ai-review/prompt.md     # instruções fixas do revisor
@@ -153,7 +153,7 @@ npm --prefix src/frontend run lint && npm --prefix src/frontend run build
 - `README.md` está defasado em detalhes: cita "Next.js 15 App Router" (o `package.json` usa Next 16), mostra a árvore sem `intelligence/`, `middleware/lookup-limit.ts`, `shared/config.ts`, `scripts/` e `tests/*.ts` auxiliares. Confie no `package.json` e no código.
 - Os 13 arquivos `SPEC/2026-09-30-*.md` (inclusive `visao-geral`) são stubs com status `backlog`. Os requisitos efetivos e a precedência entre SPECs estão em [`SPEC/README.md`](SPEC/README.md).
 - Divergência conhecida: a SPEC 2026-10-01 §4.1 pede complexidade de senha, mas o cadastro exige só 8 caracteres e nenhuma SPEC revoga isso. Não "corrija" sem SPEC.
-- CI existe (`.github/workflows/`, SPEC-FDE 004): PRs para `main` passam pelos seis checks e pela revisão por IA. Mudanças em `SPEC/**`, `AGENTS.md`, `README.md`, `.github/**`, `scripts/**` e `package*.json` nunca recebem merge automático (exigem humano). A proteção de branch, o secret `DEEPSEEK_API_KEY` e a label `no-automerge` são configuração manual do GitHub, não verificável no repo.
+- CI existe (`.github/workflows/`, SPEC-FDE 004): PRs para `main` passam pelos sete checks e pela revisão por IA. Mudanças em `SPEC/**`, `AGENTS.md`, `README.md`, `.gitleaksignore`, `.github/**`, `scripts/**` e `package*.json` nunca recebem merge automático (exigem humano). A proteção de branch, o secret `DEEPSEEK_API_KEY`, a label `no-automerge`, o Dependabot e o push protection (SPEC-FDE 008) são configuração manual do GitHub, não verificável no repo.
 - Config de deploy (Vercel/Supabase) não está versionada no repo: o README fala em dois projetos, mas não há `vercel.json` nem workflow de deploy.
 - `AuditLog` existe no schema (e é criado nas migrations) mas **nenhum código grava nele**.
 - `authorize()` (RBAC) existe, porém **nenhuma rota usa**: só `authenticate` é aplicado. `EmailCache` também não é lido/escrito por nenhum controller.
@@ -161,4 +161,4 @@ npm --prefix src/frontend run lint && npm --prefix src/frontend run build
 - Middleware é stateless: excluir usuário não revoga token já emitido (até 24h).
 - A sessão vive só em memória: recarregar a página ou fechar a aba exige novo login; `src/frontend/src/app/page.tsx` é a landing e não consulta a sessão.
 - `postgresql.test.ts` e demais testes referenciam `src/backend/node_modules/@prisma/client` diretamente — rode `npm install` no backend antes de qualquer suíte (o runner já executa `prisma generate`).
-- `dotenv`, `node-cache` e `nodemon` estão em `src/backend/package.json` mas não são importados no código: env é carregado por `loadEnvFile` e o cache é `Map` em memória. São resíduos históricos — não os use como base para novas funcionalidades.
+- `security` (SPEC-FDE 008) bloqueia alerta crítico de `npm audit` em qualquer dependência, alerta alto em runtime e segredo novo no histórico (gitleaks). Achado do gitleaks já avaliado vai para `.gitleaksignore` com comentário do motivo; nunca reescreva o histórico.
