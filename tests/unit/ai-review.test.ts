@@ -74,6 +74,7 @@ describe('Unit Tests: AI review — decide_merge', () => {
     skipWith(eligible({ checks: { ...greenChecks(), secrets: 'failure' } }), 'secrets');
     const missing = greenChecks(); delete (missing as any).e2e;
     skipWith(eligible({ checks: missing }), 'e2e');
+    skipWith(eligible({ checks: { ...greenChecks(), security: 'failure' } }), 'security');
     skipWith(eligible({ checks: { ...greenChecks(), integration: null } }), 'integration');
   });
 
@@ -99,7 +100,7 @@ describe('Unit Tests: AI review — decide_merge', () => {
       '.github/workflows/ci.yml', 'scripts/run-tests.mjs', 'SPEC/2026-x.md',
       'src/backend/prisma/migrations/0001_init/migration.sql', 'src/backend/prisma/schema.prisma',
       'README.md', 'AGENTS.md', 'src/frontend/CLAUDE.md', 'src/backend/.claude/skills/x.md',
-      'src/backend/package.json', 'package-lock.json', 'src/backend/.env', '.env.local',
+      'src/backend/package.json', 'package-lock.json', 'src/backend/.env', '.env.local', '.gitleaksignore',
     ];
     for (const filename of cases) skipWith(eligible({ files: [{ filename, status: 'modified' }] }), 'requer revisão humana');
     skipWith(eligible({ files: [{ filename: 'src/backend/src/app.ts', status: 'renamed', previous_filename: 'scripts/x.mjs' }] }), 'scripts/x.mjs');
@@ -147,10 +148,10 @@ describe('Unit Tests: AI review — required checks from check runs', () => {
       run('secrets', 'success', 3, { app: { slug: 'evil-app' } }),
       run('e2e', 'success', 4, { head_sha: OTHER_SHA }),
       run('integration', 'success', 5, { status: 'in_progress', conclusion: null }),
-      run('frontend', 'success', 6), run('build-backend', 'success', 7),
+      run('frontend', 'success', 6), run('build-backend', 'success', 7), run('security', 'failure', 8),
     ];
     assert.deepStrictEqual(requiredChecksState(runs, SHA), {
-      secrets: null, unit: 'success', integration: null, 'build-backend': 'success', frontend: 'success', e2e: null,
+      secrets: null, unit: 'success', integration: null, 'build-backend': 'success', frontend: 'success', e2e: null, security: 'failure',
     });
   });
 });
