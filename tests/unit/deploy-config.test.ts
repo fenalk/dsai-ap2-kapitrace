@@ -1,6 +1,7 @@
-// SPEC-FDE 009 — TRUST_PROXY (E3), CORS_ORIGINS (E4) and the shared entrypoint order (E1).
+// SPEC-FDE 009 — TRUST_PROXY (E3), CORS_ORIGINS (E4), the shared entrypoint order (E1) and the backend-only-in-production rule (D2).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { corsOrigins, trustProxy } from '../../src/backend/src/shared/config';
@@ -53,5 +54,34 @@ describe('Deploy configuration (SPEC-FDE 009)', () => {
     assert.equal(JSON.parse(readFileSync(join(backend, 'package.json'), 'utf8')).type, 'commonjs');
     const tsconfig = JSON.parse(readFileSync(join(backend, 'tsconfig.json'), 'utf8'));
     assert.equal(tsconfig.compilerOptions.module, 'Node16');
+  });
+});
+
+// SPEC-FDE 009, D2: the backend only builds in production. Vercel skips the build when ignoreCommand exits 0.
+describe('Vercel ignoreCommand (SPEC-FDE 009, D2)', () => {
+  const vercel = JSON.parse(readFileSync(join(__dirname, '..', '..', 'src', 'backend', 'vercel.json'), 'utf8'));
+  const runIgnore = (env: Record<string, string>) => spawnSync('sh', ['-c', vercel.ignoreCommand], { env: { PATH: process.env.PATH ?? '', ...env }, encoding: 'utf8' });
+  const cases: Array<{ env: Record<string, string>; build: boolean }> = [
+    { env: { VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main' }, build: true },
+    { env: { VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'other' }, build: true },
+    { env: { VERCEL_ENV: 'production' }, build: true },
+    { env: { VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'main' }, build: true },
+    { env: { VERCEL_GIT_COMMIT_REF: 'main' }, build: true },
+    { env: { VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'feat/x' }, build: false },
+    { env: { VERCEL_ENV: 'development', VERCEL_GIT_COMMIT_REF: 'docs/y' }, build: false },
+    { env: { VERCEL_ENV: '', VERCEL_GIT_COMMIT_REF: '' }, build: false },
+    { env: {}, build: false },
+  ];
+
+  for (const { env, build } of cases) {
+    it(`${JSON.stringify(env)} → ${build ? 'build' : 'skip'}`, () => {
+      const result = runIgnore(env);
+      assert.equal(result.error, undefined);
+      assert.equal(result.status === 0 ? 'skip' : 'build', build ? 'build' : 'skip');
+    });
+  }
+
+  it('logs only the two variables, with "unset" when missing', () => {
+    assert.equal(runIgnore({ VERCEL_ENV: 'preview' }).stdout.trim(), 'VERCEL_ENV=preview VERCEL_GIT_COMMIT_REF=unset');
   });
 });
