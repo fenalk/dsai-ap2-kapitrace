@@ -85,10 +85,18 @@ export function confidenceLabel(value: number | null): string {
   return typeof value === 'number' && Number.isFinite(value) ? `${Math.round(Math.min(100, Math.max(0, value)))}%` : '—';
 }
 
-/** "VirusTotal: Consultada" per source; null when the report has no source list for the item. */
+/**
+ * Sources grouped by status, in order of first appearance ("Consultada: AbuseIPDB, VirusTotal"), so seven providers
+ * fit in a few lines; null when the report has no source list for the item.
+ */
 export function sourceLabels(sources: ReportItem['sources']): string[] | null {
   if (!sources) return null;
-  return sources.map(source => `${providerName(source.name)}: ${statusLabels[source.status] ?? source.status}`);
+  const groups = new Map<string, string[]>();
+  for (const source of sources) {
+    const label = statusLabels[source.status] ?? source.status;
+    groups.set(label, [...(groups.get(label) ?? []), providerName(source.name)]);
+  }
+  return [...groups].map(([label, names]) => `${label}: ${names.join(', ')}`);
 }
 
 /** Marks next to the result: "Desatualizado" (stale) and "Parcial" (partial). */

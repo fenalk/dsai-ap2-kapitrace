@@ -48,6 +48,10 @@ function ReportView({ report }: { report: WatchlistReport }) {
     {report.items.length === 0
       ? <p className="text-muted" data-testid="report-empty">Nenhum item da watchlist corresponde aos filtros.</p>
       : <table className="report-table" data-testid="report-table">
+        <colgroup>
+          <col className="report-col-indicator" /><col className="report-col-type" /><col className="report-col-result" />
+          <col className="report-col-confidence" /><col className="report-col-sources" /><col className="report-col-date" />
+        </colgroup>
         <thead><tr><th scope="col">Indicador</th><th scope="col">Tipo</th><th scope="col">Resultado</th><th scope="col">Confiança</th><th scope="col">Fontes</th><th scope="col">Última avaliação</th></tr></thead>
         <tbody>
           {report.items.map(item => {

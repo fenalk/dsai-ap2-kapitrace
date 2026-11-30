@@ -43,7 +43,10 @@ describe('item texts (E4, CA8)', () => {
   it('confidence and sources fall back to "—"/null, never 0%', () => {
     assert.equal(confidenceLabel(79.6), '80%');
     assert.equal(confidenceLabel(null), '—');
-    assert.deepEqual(sourceLabels([{ name: 'VIRUSTOTAL', status: 'ok' }, { name: 'SHODAN', status: 'not_configured' }, { name: 'NEW', status: 'weird' }]), ['VirusTotal: Consultada', 'Shodan: Não configurada', 'NEW: weird']);
+    assert.deepEqual(
+      sourceLabels([{ name: 'ABUSEIPDB', status: 'ok' }, { name: 'SHODAN', status: 'not_configured' }, { name: 'VIRUSTOTAL', status: 'ok' }, { name: 'GREYNOISE', status: 'not_configured' }, { name: 'NEW', status: 'weird' }]),
+      ['Consultada: AbuseIPDB, VirusTotal', 'Não configurada: Shodan, GreyNoise', 'weird: NEW']
+    );
     assert.equal(sourceLabels(null), null);
   });
   it('marks stale and partial results and explains the refresh origin', () => {

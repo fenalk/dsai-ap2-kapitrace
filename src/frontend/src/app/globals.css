@@ -985,7 +985,8 @@ details.source-group > summary::marker { color: var(--text-dim); }
 .report-type input { width: 18px; height: 18px; accent-color: var(--accent); }
 .report-hint { font-size: var(--text-sm); }
 
-.report { display: grid; gap: var(--space-5); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.report { padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.report > * + * { margin-top: var(--space-5); }
 .report-header { display: grid; gap: var(--space-3); }
 .report-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); margin: 0; }
 .report-meta dt { color: var(--text-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -993,14 +994,22 @@ details.source-group > summary::marker { color: var(--text-dim); }
 .report-totals { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .report-totals li { display: inline-flex; gap: var(--space-2); padding: var(--space-1) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-pill); font-size: var(--text-sm); }
 .report-notice { font-size: var(--text-sm); }
-.report-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.report-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--text-sm); }
+.report-col-indicator { width: 25%; }
+.report-col-type { width: 9%; }
+.report-col-result { width: 19%; }
+.report-col-confidence { width: 12%; }
+.report-col-sources { width: 21%; }
+.report-col-date { width: 14%; }
 .report-table th { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-strong); color: var(--text-muted); font-size: var(--text-xs); font-weight: 700; text-align: left; text-transform: uppercase; }
 .report-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); vertical-align: top; }
 .report-indicator code { overflow-wrap: anywhere; word-break: break-all; }
 .report-result { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.report-result .badge { max-width: 100%; white-space: normal; border-radius: var(--radius-sm); }
 .report-mark { padding: 0 var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 600; }
 .report-note { margin-top: var(--space-1); font-size: var(--text-xs); }
-.report-sources { margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); }
+.report-sources { margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); line-height: 1.45; }
+.report-sources li + li { margin-top: 2px; }
 .report-footer { padding-top: var(--space-3); border-top: 1px solid var(--border); color: var(--text-muted); font-size: var(--text-xs); }
 
 /* < 768 px: the table scrolls inside the report instead of widening the page. */
@@ -1015,14 +1024,18 @@ details.source-group > summary::marker { color: var(--text-dim); }
   :root {
     color-scheme: light;
     --bg: #fff; --bg-raised: #fff; --surface: #fff; --surface-2: #f1f5f9;
-    --text: #0f172a; --text-muted: #334155; --text-dim: #475569;
+    --text: #0f172a; --text-2: #1e293b; --text-muted: #334155; --text-dim: #475569;
     --border: #cbd5e1; --border-strong: #94a3b8;
   }
   html, body { background: #fff !important; color: #0f172a; }
   .sidebar, .app-topbar, .skip-link, .drawer-backdrop, .toast-region, .report-controls { display: none !important; }
   .app-shell { display: block; min-height: 0; }
   .page-content { max-width: none; padding: 0; margin: 0; }
+  /* Grid/flex containers fragment badly across pages in Chrome: plain blocks for everything around the table. */
+  .app-main, .app-main > main, .page-content, .report { display: block; }
   .report { padding: 0; border: 0; border-radius: 0; overflow: visible; }
+  .report-footer, .report-footer p { color: #334155; }
+  .report-footer { break-inside: avoid; }
   .report-table { min-width: 0; }
   .report-table thead { display: table-header-group; }
   .report-table tr { break-inside: avoid; page-break-inside: avoid; }
