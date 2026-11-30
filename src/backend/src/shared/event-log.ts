@@ -41,6 +41,7 @@ const EVENTS = {
   // SPEC-FDE 012: only the failure category, never the user, filters or indicators.
   watchlist_report: {
     result: oneOf(['error']),
+    stage: oneOf(['user', 'watchlist', 'cache']),
     error: errorName,
   },
 } satisfies Record<string, Record<string, Validator>>;

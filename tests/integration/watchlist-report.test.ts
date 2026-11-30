@@ -3,6 +3,7 @@ import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer, loginTestUser, withBearer, prisma, type TestServer } from '../test-helper';
 import { calls, resetFixtures } from '../http-fixtures';
+import { CACHE_READ_MAX_INDICATORS, readCachedAssessments } from '../../src/backend/src/modules/lookup/lookup.service';
 
 const HOUR = 3600000;
 const sha256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
@@ -111,5 +112,13 @@ describe('Watchlist report (SPEC-FDE 012)', () => {
     const empty = await (await report('', tokenB)).json();
     assert.deepEqual(empty.items, []);
     assert.equal(empty.totalMatching, 0);
+  });
+
+  it('E1: the batch cache read refuses an oversized list before querying and accepts a report-sized one', async () => {
+    const many = (count: number) => Array.from({ length: count }, (_, index) => ({ type: 'domain' as const, indicator: `item-${index}.example.com` }));
+    await assert.rejects(readCachedAssessments(many(CACHE_READ_MAX_INDICATORS + 1)), RangeError);
+    await prisma.domainCache.create({ data: { domain: 'item-7.example.com', threatScore: 10, data: cacheJson('domain', 'item-7.example.com', 10, 'LOW', HOUR) } });
+    const found = await readCachedAssessments(many(200));
+    assert.deepEqual([...found.keys()], ['domain:item-7.example.com']);
   });
 });

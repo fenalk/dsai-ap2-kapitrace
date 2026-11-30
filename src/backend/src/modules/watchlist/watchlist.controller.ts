@@ -134,19 +134,23 @@ export const getWatchlistReport = async (req: AuthRequest, res: Response): Promi
     res.status(400).json({ error: 'Validation Error', message: 'types must be "all" or a comma-separated list of ip, domain, hash' });
     return;
   }
+  // Failing step, logged as a fixed category: never the user, the filters or an indicator.
+  let stage: 'user' | 'watchlist' | 'cache' = 'user';
   try {
     const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { email: true } });
     if (!user) {
       res.status(401).json({ error: 'Unauthorized' });
       return;
     }
+    stage = 'watchlist';
     const items = await prisma.watchlist.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'desc' } });
+    stage = 'cache';
     const cache = await readCachedAssessments(report_cache_requests(items, types));
     const now = Date.now();
     const report = build_watchlist_report(items, cache, types, now, staleMaxAgeSeconds() * 1000);
     res.json({ generatedAt: new Date(now).toISOString(), user: { email: user.email }, filters: { types }, ...report });
   } catch (error) {
-    logEvent('watchlist_report', { result: 'error', error: errorLabel(error) }, 'error');
+    logEvent('watchlist_report', { result: 'error', stage, error: errorLabel(error) }, 'error');
     res.status(500).json({ error: 'Failed to build watchlist report' });
   }
 };

@@ -63,11 +63,15 @@ async function readCacheBatch(type: IndicatorType, indicators: string[]): Promis
   if (type === 'domain') return (await prisma.domainCache.findMany({ where: { domain: { in: indicators } } })).map(row => ({ ...row, key: row.domain }));
   return (await prisma.hashCache.findMany({ where: { hash: { in: indicators } } })).map(row => ({ ...row, key: row.hash }));
 }
+export const CACHE_READ_MAX_INDICATORS = 500;
 /**
  * Validated cache entries of many normalized indicators, without any collection (SPEC-FDE 012, E1): one query per
- * type, never one per item. Freshness (valid, stale within 48 h or too old) is decided by the caller.
+ * type, never one per item, and at most CACHE_READ_MAX_INDICATORS entries (RangeError above that).
+ * Freshness (valid, stale within 48 h or too old) is decided by the caller.
  */
 export async function readCachedAssessments(indicators: readonly { type: IndicatorType; indicator: string }[]): Promise<Map<string, CachedData>> {
+  // Defensive contract: callers cut their lists first (the report stops at 200); a larger list never reaches the database.
+  if (indicators.length > CACHE_READ_MAX_INDICATORS) throw new RangeError('Too many indicators for one cache read');
   const result = new Map<string, CachedData>();
   for (const type of ['ip', 'domain', 'hash'] as const) {
     const values = [...new Set(indicators.filter(entry => entry.type === type).map(entry => entry.indicator))];

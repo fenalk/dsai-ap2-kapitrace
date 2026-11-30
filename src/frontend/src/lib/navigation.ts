@@ -51,10 +51,12 @@ export function loginNotice(params: { get(name: string): string | null }): Login
   return null;
 }
 
+/** Screens of the watchlist section; listed one by one so a future /dashboard/* page is not marked by accident. */
+const WATCHLIST_PATHS = new Set(['/dashboard', '/dashboard/relatorio']);
+
 /** Navigation item that matches the current screen (F2.3); lookup without a valid type is IP. */
 export function activeNavKey(pathname: string, type: string | null): NavKey | null {
-  // The watchlist report (SPEC-FDE 012) is part of the watchlist section.
-  if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) return 'watchlist';
+  if (WATCHLIST_PATHS.has(pathname)) return 'watchlist';
   if (pathname === '/lookup') return type === 'domain' || type === 'hash' ? type : 'ip';
   return null;
 }

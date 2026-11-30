@@ -150,3 +150,11 @@ export function reportUnavailableReason(items: readonly { itemType: string }[]):
   if (items.length === 0) return 'A watchlist está vazia.';
   return items.some(item => isReportType(item.itemType)) ? null : 'O relatório não inclui email: integração ainda indisponível.';
 }
+
+export const PRINT_UNAVAILABLE = 'Este navegador não abriu a janela de impressão. Use o menu do navegador (Imprimir) e escolha "Salvar como PDF".';
+
+/** Opens the print dialog; returns the message to show when printing is missing or blocked, or null on success. */
+export function openPrintDialog(target: { print?: unknown }): string | null {
+  if (typeof target.print !== 'function') return PRINT_UNAVAILABLE;
+  try { (target.print as () => void).call(target); return null; } catch { return PRINT_UNAVAILABLE; }
+}

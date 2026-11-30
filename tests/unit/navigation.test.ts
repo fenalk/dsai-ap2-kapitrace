@@ -68,6 +68,7 @@ describe('activeNavKey (F2.3)', () => {
     assert.equal(activeNavKey('/dashboard', null), 'watchlist');
     assert.equal(activeNavKey('/dashboard/relatorio', null), 'watchlist', 'the report is part of the watchlist section');
     assert.equal(activeNavKey('/dashboardx', null), null);
+    assert.equal(activeNavKey('/dashboard/configuracoes', null), null, 'only listed watchlist screens');
     assert.equal(activeNavKey('/lookup', 'domain'), 'domain');
     assert.equal(activeNavKey('/lookup', 'hash'), 'hash');
     assert.equal(activeNavKey('/lookup', 'ip'), 'ip');

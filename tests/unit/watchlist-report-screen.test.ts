@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  confidenceLabel, emailNotice, filtersLabel, itemMarks, originNote, reportDocumentTitle, reportHref, reportUnavailableReason,
+  PRINT_UNAVAILABLE, confidenceLabel, emailNotice, openPrintDialog, filtersLabel, itemMarks, originNote, reportDocumentTitle, reportHref, reportUnavailableReason,
   resultLabel, selectionError, sourceLabels, summaryLines, toggleAll, toggleType, truncationNotice, typesFromParam, typesQuery
 } from '../../src/frontend/src/lib/watchlist-report';
 
@@ -83,5 +83,16 @@ describe('watchlist button (E5)', () => {
     assert.equal(reportUnavailableReason([]), 'A watchlist está vazia.');
     assert.match(reportUnavailableReason([{ itemType: 'email' }])!, /email/);
     assert.equal(reportUnavailableReason([{ itemType: 'email' }, { itemType: 'ip' }]), null);
+  });
+});
+
+describe('openPrintDialog (E4)', () => {
+  it('calls print on the target and reports when it is missing or blocked', () => {
+    let calls = 0;
+    const target = { print() { calls++; } };
+    assert.equal(openPrintDialog(target), null);
+    assert.equal(calls, 1);
+    assert.equal(openPrintDialog({}), PRINT_UNAVAILABLE);
+    assert.equal(openPrintDialog({ print: () => { throw new Error('blocked'); } }), PRINT_UNAVAILABLE);
   });
 });

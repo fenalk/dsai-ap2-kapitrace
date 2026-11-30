@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import {
-  REPORT_FOOTER, REPORT_TYPES, confidenceLabel, emailNotice, filtersLabel, itemMarks, originNote, reportDocumentTitle,
+  REPORT_FOOTER, REPORT_TYPES, confidenceLabel, openPrintDialog, emailNotice, filtersLabel, itemMarks, originNote, reportDocumentTitle,
   reportTypeLabels, resultLabel, selectionError, sourceLabels, summaryLines, toggleAll, toggleType, truncationNotice,
   typesFromParam, typesQuery, type ReportType, type WatchlistReport
 } from '@/lib/watchlist-report';
@@ -87,6 +87,7 @@ function ReportContent() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<WatchlistReport | null>(null);
+  const [printError, setPrintError] = useState('');
 
   // The title is the file name the browser suggests when saving the PDF; restored when the page closes.
   useEffect(() => {
@@ -134,8 +135,9 @@ function ReportContent() {
         {validation && <p id="report-validation" className="field-error" role="alert" data-testid="report-validation">{validation}</p>}
         <div className="cluster">
           <Button type="submit" loading={loading} data-testid="report-generate"><Icon name="file" />Gerar relatório</Button>
-          {report && <Button variant="secondary" onClick={() => window.print()} data-testid="report-print"><Icon name="printer" />Salvar em PDF</Button>}
+          {report && <Button variant="secondary" onClick={() => setPrintError(openPrintDialog(window) ?? '')} data-testid="report-print"><Icon name="printer" />Salvar em PDF</Button>}
         </div>
+        {printError && <p className="field-error" role="alert" data-testid="report-print-error">{printError}</p>}
         {report && <p className="text-muted report-hint">Na janela de impressão, escolha &quot;Salvar como PDF&quot; como destino.</p>}
       </form>
     </Card>
