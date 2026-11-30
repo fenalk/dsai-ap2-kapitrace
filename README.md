@@ -2,7 +2,7 @@
 
 > **Por que este repositório?** Escolhi o KapiTrace para aprofundar meus conhecimentos em cibersegurança, aprendendo na prática a coletar, normalizar e avaliar evidências de ameaças por meio de fontes reais de reputação de IPs, domínios e hashes.
 
-🔗 **Link**: ainda não publicado. O deploy na Vercel segue a [SPEC-FDE 009](SPEC/SPEC-FDE/2026-11-29-deploy-vercel-supabase.md); o endereço `dsai-ap1-kapitrace.vercel.app` é do projeto original (AP1).
+🔗 **Link**: <https://dsai-ap2-kapitrace.vercel.app/> (API: <https://kapitrace-backend.vercel.app/health>). O deploy na Vercel segue a [SPEC-FDE 009](SPEC/SPEC-FDE/2026-11-29-deploy-vercel-supabase.md); o endereço `dsai-ap1-kapitrace.vercel.app` é do projeto original (AP1).
 
 > Plataforma de inteligência de ameaças e verificação de reputação de IPs, domínios e hashes. A integração de emails ainda não está disponível.
 > Consulta **7 serviços externos**, conforme as chaves e o plano configurados, para produzir um **score de reputação unificado**. Sem evidência disponível, informa dados insuficientes; não fabrica reputação.
@@ -206,7 +206,7 @@ Documentação: [Prisma no Supabase](https://supabase.com/docs/guides/database/p
 
 ### Deploy na Vercel
 
-Especificação: [SPEC-FDE 009](SPEC/SPEC-FDE/2026-11-29-deploy-vercel-supabase.md). Backend e frontend ficam em **dois projetos** na Vercel, ligados a este repositório, com o banco no projeto Supabase atual.
+Especificação: [SPEC-FDE 009](SPEC/SPEC-FDE/2026-11-29-deploy-vercel-supabase.md). Backend e frontend ficam em **dois projetos** na Vercel, ligados a este repositório, com o banco num projeto Supabase só de produção. O desenvolvimento local continua no PostgreSQL local.
 
 **Como o backend roda:** `src/backend/vercel.json` reescreve todo caminho para a função `api/index.ts`, que chama `loadApp()` e exporta o app do Express. `loadApp()` é a mesma entrada de `server.ts`: carrega `.env` se existir (na Vercel não existe), valida a configuração e só depois importa o app, porque o Prisma inicializa no import. A função tem até 30 s, mais que o prazo do lookup (`LOOKUP_DEADLINE_MS`, 10 s). O `ignoreCommand` só deixa o backend publicar em produção: o build segue quando `VERCEL_ENV` é `production` **ou** a branch é `main` (`VERCEL_GIT_COMMIT_REF`), e é pulado nos demais casos, inclusive com as duas variáveis vazias. Branches e PRs não geram preview do backend. O comando imprime os dois valores no log do deploy, para explicar um build pulado; `npm run build`/`start` não dependem dele. O backend roda em Node `22.x`, a mesma major do CI. O backend precisa continuar CommonJS (`"type": "commonjs"`, `module: Node16`), porque a entrada importa o app com `require` adiado; um teste unitário garante isso. O `buildCommand` roda `prisma generate` (além do `postinstall`, que a Vercel pode pular quando usa o cache de dependências) e confere os tipos (`tsc --noEmit`); o build **nunca** aplica migrations. A Vercel exige uma pasta de saída estática e não aceita a pasta vazia, por isso `public/` tem só um `robots.txt` que pede aos buscadores para não indexar a API. `dist` não é usada como saída, para o JavaScript compilado não virar arquivo público.
 
@@ -229,13 +229,13 @@ Sem `TRUST_PROXY`, `X-Forwarded-For` é ignorado. Sem `CORS_ORIGINS`, qualquer o
 
 1. Na Vercel, criar o projeto do backend com Root Directory `src/backend` e o do frontend com `src/frontend` (framework Next.js). Branch de produção: `main`. Na aba Functions do backend, escolher a região mais próxima da do projeto Supabase.
 2. Cadastrar as variáveis acima.
-3. Na sua máquina, com `src/backend/.env` apontando para o Supabase: `npm run db:validate`, `npm run db:deploy` e `npm run db:check` em `src/backend`.
+3. Na sua máquina, em `src/backend`, exporte `DATABASE_URL` e `DIRECT_URL` do Supabase **só no shell** e rode `npm run db:validate`, `npm run db:deploy` e `npm run db:check`. `process.loadEnvFile` não sobrescreve variáveis já definidas, então o `.env` local continua apontando para o PostgreSQL local. Se a senha do banco tiver caracteres especiais, codifique-os na URL ou gere uma senha só com letras e números.
 4. Publicar o backend e conferir `curl -i https://<backend>.vercel.app/health`.
 5. Publicar o frontend; depois preencher `CORS_ORIGINS` no backend com a URL do frontend e publicar o backend de novo.
 6. Verificar pelo navegador: cadastro, login, consulta de um IP público (primeiro `api`, depois `cache`) e watchlist. Conferir o limite de login vindo de duas redes diferentes.
 7. Remover as contas de teste e atualizar o link no topo deste README.
 
-**Limites conhecidos** (decisões D1–D3 da SPEC): os limites de login e de lookup, o single-flight e o intervalo mínimo por provedor ficam em memória **por instância** da função. Com várias instâncias ativas, o limite efetivo é multiplicado. O banco do deploy é o mesmo Supabase usado no desenvolvimento local; separar os ambientes fica para o docker-compose (#27).
+**Limites conhecidos** (decisões D1–D3 da SPEC): os limites de login e de lookup, o single-flight e o intervalo mínimo por provedor ficam em memória **por instância** da função. Com várias instâncias ativas, o limite efetivo é multiplicado. O banco do deploy é um projeto Supabase separado do desenvolvimento local.
 
 ### Score e cache real
 

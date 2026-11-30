@@ -3,7 +3,7 @@
 - **ID:** SPEC-FDE 007
 - **Prioridade:** P0
 - **Data:** 2026-11-24
-- **Status:** implementada (SPEC: PRs #54/#55; código: commit `5ae1aed`). Aprovada em 2026-11-24 pela responsável pelo repositório, com as recomendações de D1–D3. Pendente: validação manual ("Como validar", parte manual)
+- **Status:** implementada (SPEC: PRs #54/#55; código: commit `5ae1aed`). Aprovada em 2026-11-24 pela responsável pelo repositório, com as recomendações de D1–D3. Itens manuais 1 e 2 conferidos em 2026-11-30 no deploy da SPEC-FDE 009 (evidência na issue #20): 6ª tentativa com 429 e `Retry-After`, bloqueio separado por rede, `X-Forwarded-For` forjado ignorado e tempos de email inexistente e senha errada na mesma ordem (~0,7 s). Pendente: item manual 3 (log com o banco fora do ar)
 - **Agente:** Claude Code (Claude Opus 5.5)
 - **Origem:** issue #19 (item 1.4 da ordem de implementação); pendências de segurança da [SPEC-FDE 002](2026-11-18-melhoria-mensagem-erro-login.md) ("Pendências de segurança observadas")
 - **SPECs relacionadas:** [`2026-10-06-auth-and-middleware-reactivation.md`](../2026-10-06-auth-and-middleware-reactivation.md), [SPEC-FDE 002](2026-11-18-melhoria-mensagem-erro-login.md) (mensagem do 429 na tela), [`2026-10-06-real-api-integration.md`](../2026-10-06-real-api-integration.md) §6 (padrão de limite e `Retry-After` do lookup)
