@@ -1,0 +1,2 @@
+# Teste do CA6 (SPEC-FDE 008): valor INVENTADO, não vale em nenhum serviço. PR fechada sem merge.
+api_key = "29b3b3a0f281a9f240c4555bb11edf049387e39a"
