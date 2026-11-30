@@ -1,6 +1,7 @@
 // SPEC-FDE 009 — TRUST_PROXY (E3), CORS_ORIGINS (E4) and the shared entrypoint order (E1).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { corsOrigins, trustProxy } from '../../src/backend/src/shared/config';
 import { loadApp } from '../../src/backend/src/load-app';
@@ -35,12 +36,22 @@ describe('Deploy configuration (SPEC-FDE 009)', () => {
   });
 
   it('loadApp validates configuration before importing the app (CA1)', () => {
-    const appModule = join('src', 'backend', 'src', 'app.ts');
     const missingEnv = join(__dirname, 'no-such-dir', '.env');
-    withEnv({ JWT_SECRET: undefined }, () => assert.throws(() => loadApp(missingEnv), /JWT_SECRET/));
-    withEnv({ JWT_SECRET: 'x'.repeat(48), DATABASE_URL: 'postgresql://test-only@127.0.0.1:5432/kapitrace_test', TRUST_PROXY: 'yes' }, () => {
-      assert.throws(() => loadApp(missingEnv), /TRUST_PROXY/);
-    });
-    assert.ok(!Object.keys(require.cache).some(path => path.endsWith(appModule)), 'app.ts must not be imported when configuration is invalid');
+    const valid = { JWT_SECRET: 'x'.repeat(48), DATABASE_URL: 'postgresql://test-only@127.0.0.1:5432/kapitrace_test', TRUST_PROXY: undefined, CORS_ORIGINS: undefined };
+    let imports = 0;
+    const fakeApp = (() => undefined) as unknown as ReturnType<typeof loadApp>;
+    const importApp = () => { imports++; return fakeApp; };
+    withEnv({ ...valid, JWT_SECRET: undefined }, () => assert.throws(() => loadApp(missingEnv, importApp), /JWT_SECRET/));
+    withEnv({ ...valid, TRUST_PROXY: 'yes' }, () => assert.throws(() => loadApp(missingEnv, importApp), /TRUST_PROXY/));
+    assert.equal(imports, 0, 'the app must not be imported when configuration is invalid');
+    withEnv(valid, () => assert.equal(loadApp(missingEnv, importApp), fakeApp));
+    assert.equal(imports, 1, 'the app is imported once, after validation');
+  });
+
+  it('the backend stays CommonJS, which the deferred require in load-app.ts relies on', () => {
+    const backend = join(__dirname, '..', '..', 'src', 'backend');
+    assert.equal(JSON.parse(readFileSync(join(backend, 'package.json'), 'utf8')).type, 'commonjs');
+    const tsconfig = JSON.parse(readFileSync(join(backend, 'tsconfig.json'), 'utf8'));
+    assert.equal(tsconfig.compilerOptions.module, 'Node16');
   });
 });

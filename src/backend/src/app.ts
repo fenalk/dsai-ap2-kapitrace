@@ -18,6 +18,7 @@ export function createApp(): Express {
   app.use(helmet());
   // Retry-After is not CORS-safelisted; the lookup page needs it for 429/503 messages.
   // With CORS_ORIGINS, a function that rejects unlisted origins makes cors() skip every CORS header.
+  // No credentials: the token travels in Authorization. Enabling credentials needs its own SPEC and must forbid '*'.
   const origins = corsOrigins();
   const origin: cors.CorsOptions['origin'] = origins
     ? (requestOrigin, done) => done(null, requestOrigin !== undefined && origins.includes(requestOrigin) ? requestOrigin : false)
