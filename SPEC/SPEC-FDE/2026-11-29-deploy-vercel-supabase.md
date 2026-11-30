@@ -3,7 +3,7 @@
 - **ID:** SPEC-FDE 009
 - **Prioridade:** P0
 - **Data:** 2026-11-29
-- **Status:** validada em 2026-11-30 (SPEC: PR #71; código: PR #72; correções do deploy: PRs #73, #74 e #75). Aprovada em 2026-11-29 pela responsável pelo repositório, com as recomendações de D1–D3 (opção A nas três). Evidências na issue #20. Pendente, fora dos critérios de aceite: mover a função para a região `pdx1` (E2; hoje roda em `iad1`) e remover as contas de teste antes de divulgar o link
+- **Status:** validada em 2026-11-30 (SPEC: PR #71; código: PR #72; correções do deploy: PRs #73, #74 e #75). Aprovada em 2026-11-29 pela responsável pelo repositório, com as recomendações de D1–D3 (opção A nas três). Evidências na issue #20. Em 2026-11-30 a função foi movida para `pdx1` (Portland, perto do Supabase em us-west-2; E2) e as contas de teste foram removidas
 - **Agente:** Claude Code (Claude Opus 5.5)
 - **Origem:** issue #20 (item 1.3 da ordem de implementação). Decisão de hospedagem tomada pela responsável em 2026-11-29: Vercel para o backend e para o frontend, banco no projeto Supabase atual
 - **SPECs relacionadas:** [SPEC-2026-10-06-supabase](../2026-10-06-supabase-postgresql-migration.md) (conexões, RLS, `db:deploy`), [SPEC-2026-10-06-auth](../2026-10-06-auth-and-middleware-reactivation.md) (JWT), [SPEC-FDE 001](2026-11-18-consulta-indicadores-seguranca.md) (prazos do lookup), [SPEC-FDE 007](2026-11-24-limite-tentativas-login.md) (limite de login por IP), [SPEC-FDE 008](2026-11-24-seguranca-segredos-dependencias.md) (`JWT_SECRET` do deploy)
