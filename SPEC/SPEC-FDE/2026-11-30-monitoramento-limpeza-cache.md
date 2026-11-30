@@ -3,7 +3,7 @@
 - **ID:** SPEC-FDE 011
 - **Prioridade:** P2
 - **Data:** 2026-11-30
-- **Status:** proposta
+- **Status:** aprovada em 2026-11-30 pela responsável pelo repositório, com as recomendações de D1–D4 (opção A nas quatro). SPEC: PR #81
 - **Agente:** Claude Code (Claude Opus 5.5)
 - **Origem:** issue #28 (item 4.3 da ordem de implementação), derivada do diagnóstico em #1
 - **SPECs relacionadas:** [SPEC-FDE 001](2026-11-18-consulta-indicadores-seguranca.md) (TTL de 24 h/5 min, cache `stale` de até 48 h, status das fontes), [SPEC-FDE 007](2026-11-24-limite-tentativas-login.md) (log sanitizado), [SPEC-FDE 009](2026-11-29-deploy-vercel-supabase.md) (Vercel, `vercel.json`, `/health` checando o banco deixado para este item), [SPEC-2026-10-06-supabase](../2026-10-06-supabase-postgresql-migration.md) (migrations e RLS), [SPEC-FDE 010](2026-11-30-reconsulta-agendada-watchlist.md) (proposta em paralelo: endpoint interno com segredo e gatilho agendado, padrão seguido aqui na D2)
@@ -112,15 +112,19 @@
 - Índice em `updatedAt`: as tabelas são pequenas neste deploy. Se a limpeza ficar lenta, SPEC própria.
 - Reconsulta agendada da watchlist (#23, SPEC-FDE 010). As duas SPECs precisam de um gatilho agendado; a D2 abaixo diz como ficam juntas.
 
-## 5. Decisões pendentes
+## 5. Decisões
 
 ### D1 — Onde roda a verificação e como o alerta chega
+
+**Decidida em 2026-11-30: opção A.**
 
 - **A (recomendada):** workflow agendado no GitHub Actions (`.github/workflows/monitor.yml`, a cada 15 min, mais `workflow_dispatch`). A URL vem da variável de repositório `MONITOR_HEALTH_URL` (não é segredo: já está no README); sem ela, o job termina sem erro e com um aviso. Em falha, abre uma issue com a label `monitoramento` (se ainda não houver uma aberta); na recuperação, comenta e fecha a issue. Quem acompanha o repositório recebe o email do GitHub. A regra de decisão fica num script puro em `.github/scripts/monitor/`, testado por `node:test`. Versionado e sem conta nova. Limites: o GitHub pode atrasar execuções agendadas e as desativa após 60 dias sem atividade no repositório; mudanças em `.github/**` exigem merge humano (SPEC-FDE 004).
 - **B:** monitor externo gratuito (ex.: UptimeRobot) com verificação por palavra-chave (`"status":"ok"`) no `/health`, configurado no painel e registrado na issue. Não exige código, mas a configuração fica fora do repositório e depende de uma conta nova.
 - **C:** alertas de log da Vercel. Exige plano pago: rejeitada na recomendação.
 
 ### D2 — Gatilho da limpeza
+
+**Decidida em 2026-11-30: opção A.**
 
 A rota segue o padrão do endpoint interno da SPEC-FDE 010 (E5): fora do `authenticate` e do `limitLookup`; `Authorization: Bearer <segredo>` comparado em tempo constante (`crypto.timingSafeEqual` sobre hashes); variável ausente → 404 (local e testes não expõem nada); segredo errado → 401 `{ "error": "Unauthorized" }`; segredo com menos de 32 caracteres falha em `validateConfig()`. Resposta só com contagens: `{ "deleted": { "ip": n, "domain": n, "hash": n } }`.
 
@@ -131,12 +135,16 @@ A rota segue o padrão do endpoint interno da SPEC-FDE 010 (E5): fora do `authen
 
 ### D3 — `rate_limited` conta como falha do provedor?
 
+**Decidida em 2026-11-30: opção A.**
+
 `rate_limited` vem tanto de um 429 do provedor (cota esgotada) quanto do intervalo mínimo local (`*_MIN_INTERVAL_MS`), e o `SourceResult` não distingue os dois.
 
 - **A (recomendada):** neutro: não soma nem zera `consecutiveFailures`, mas fica em `lastStatus`. Evita alerta falso por rajada local. Cota esgotada só aparece no `/health` quando vier acompanhada de outra falha.
 - **B:** separar os dois casos em `http.ts` (ex.: status interno `quota_exceeded` só para 429 do provedor), contar o 429 como falha e manter o intervalo local neutro. Mais preciso, mas muda o enum de status de fonte, que aparece na resposta do lookup e no frontend: exige atualizar a SPEC-FDE 001 e os textos da 006.
 
 ### D4 — Indicador no log de requisições
+
+**Decidida em 2026-11-30: opção A.**
 
 - **A (recomendada):** trocar `morgan('dev')` por um formato que registra método, rota sem o indicador (`/api/lookup/ip/:indicator`), status e tempo, em todos os ambientes. O resultado de cada lookup aparece no evento `lookup` de E3.
 - **B:** manter o log atual. Os indicadores consultados continuam nos logs da Vercel.
