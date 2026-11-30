@@ -32,6 +32,7 @@ Mantido conforme a [SPEC-FDE 005](SPEC-FDE/2026-11-19-governanca-specs.md). Ao m
 | SPEC-FDE 007 | [SPEC-FDE/2026-11-24-limite-tentativas-login.md](SPEC-FDE/2026-11-24-limite-tentativas-login.md) | validada | #19 | PRs #54/#55 (SPEC); código: PR #59 | D1–D3 aprovadas com a recomendação. Validada em 2026-11-30: itens manuais 1 e 2 no deploy (evidência na #20), item 3 local (evidência na #19). Pré-requisito do deploy (#20). Não altera a tela: o texto do 429 é da 002 |
 | SPEC-FDE 008 | [SPEC-FDE/2026-11-24-seguranca-segredos-dependencias.md](SPEC-FDE/2026-11-24-seguranca-segredos-dependencias.md) | validada | #56 | PR #65 (SPEC); código: PR #66; CA6: PR de teste #68 | D1 (opção A), D2 e D3 aprovadas com a recomendação em 2026-11-29. Validada em 2026-11-30: CA6, CA8 e CA9 com evidência na #56. O `JWT_SECRET` do deploy fica para o #20. Pré-requisito do deploy (#20). Não reescreve o histórico |
 | SPEC-FDE 009 | [SPEC-FDE/2026-11-29-deploy-vercel-supabase.md](SPEC-FDE/2026-11-29-deploy-vercel-supabase.md) | validada | #20 | PR #71 (SPEC); código: PR #72; correções do deploy: PRs #73–#75 | Vercel para backend e frontend. D1–D3 aprovadas com a recomendação (opção A) em 2026-11-29; premissa da D3 corrigida em 2026-11-30 (banco de produção é um Supabase novo, separado do local). Validada em 2026-11-30 (CA1–CA11, evidências na #20). Função em `pdx1` e contas de teste removidas. Substitui o stub `2026-09-30-deployment-strategy.md`. Depende da 007 (validação manual) e da 008 |
+| SPEC-FDE 010 | [SPEC-FDE/2026-11-30-reconsulta-agendada-watchlist.md](SPEC-FDE/2026-11-30-reconsulta-agendada-watchlist.md) | proposta | #23 | — | Aguarda D1 (gatilho: GitHub Actions, Vercel Cron ou `pg_cron`), D2 (frequência e orçamento) e D3 (mostrar na tela). Endpoint interno com segredo próprio, lote pequeno com orçamento diário e lease no PostgreSQL. Base do #24 (alertas) |
 
 "upstream" é o repositório de origem `hug0mgs/dsai-ap1-kapitrace`. Os demais números são issues/PRs deste repositório.
 
@@ -72,7 +73,7 @@ Legenda: ✅ concluída · 🔶 em andamento ou com pendência · ⏳ SPEC exist
 | Ordem | Item | Estado | Depende de | Observação |
 | --- | --- | --- | --- | --- |
 | 3.1 | #22 **Histórico de consultas** (gravar em `AuditLog`) | ✏️ | Fase 1 | A tabela já existe nas migrations; nenhum código grava nela. Base para relatórios. |
-| 3.2 | #23 **Reconsulta agendada da watchlist** | ✏️ | 1.3 (onde o job roda) | Sem job agendado não há alertas. Respeitar as cotas dos provedores. |
+| 3.2 | #23 **SPEC-FDE 010**: reconsulta agendada da watchlist | ⏳ ❓ | 1.3 (onde o job roda) | SPEC proposta em 2026-11-30, aguardando D1–D3. Sem job agendado não há alertas. Respeita as cotas dos provedores com lote pequeno e orçamento diário. |
 | 3.3 | #24 **Alertas da watchlist** | ✏️ | 3.2 | Substitui o stub `2026-09-30-watchlist-alerts.md`. |
 | 3.4 | #25 **Relatório das consultas** | ✏️ | 3.1 | — |
 
@@ -107,7 +108,7 @@ Para trabalhar num desses temas, escreva uma SPEC nova em `SPEC/SPEC-FDE/` (seç
 
 ## Como criar uma SPEC nova
 
-- **Local e nome:** `SPEC/SPEC-FDE/AAAA-MM-DD-<slug-em-kebab-case>.md`, com a data de criação da SPEC (a mesma do campo **Data** do cabeçalho). O ID sequencial `SPEC-FDE NNN` fica só no cabeçalho e no índice (próximo: `010`).
+- **Local e nome:** `SPEC/SPEC-FDE/AAAA-MM-DD-<slug-em-kebab-case>.md`, com a data de criação da SPEC (a mesma do campo **Data** do cabeçalho). O ID sequencial `SPEC-FDE NNN` fica só no cabeçalho e no índice (próximo: `011`).
 - **Ordem:** a SPEC é commitada (e, se possível, mesclada numa PR própria) antes do código que a implementa.
 - **Não renomeie SPECs existentes:** trailers `Spec:` já gravados no histórico apontam para os caminhos atuais. Exceção: em 2026-11-24, a pedido da responsável pelo repositório, as SPECs-FDE 001, 002, 003, 005 e 006 trocaram o prefixo `NNN-` pela data de criação. Trailers anteriores citam os nomes antigos (`SPEC/SPEC-FDE/001-…`, etc.); para seguir o histórico, use `git log --follow -- <caminho novo>`.
 
