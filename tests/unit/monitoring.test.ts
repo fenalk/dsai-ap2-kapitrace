@@ -101,6 +101,9 @@ describe('Request log without indicators (SPEC-FDE 011, D4)', () => {
     assert.equal(mask_request_path('/api/watchlist?token=abc'), '/api/watchlist');
     assert.equal(mask_request_path('/health'), '/health');
     assert.equal(mask_request_path('/probe/8.8.8.8'), '/:other');
+    assert.equal(mask_request_path('/api/future/7f1c2c1e'), '/:other');
+    assert.equal(mask_request_path('/api/auth/login/'), '/api/auth/login');
+    assert.equal(mask_request_path('/api/internal/cache-cleanup'), '/api/internal/cache-cleanup');
   });
 });
 

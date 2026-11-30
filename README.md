@@ -236,7 +236,7 @@ Sem `TRUST_PROXY`, `X-Forwarded-For` é ignorado. Sem `CORS_ORIGINS`, qualquer o
 6. Verificar pelo navegador: cadastro, login, consulta de um IP público (primeiro `api`, depois `cache`) e watchlist. Conferir o limite de login vindo de duas redes diferentes.
 7. Remover as contas de teste e atualizar o link no topo deste README.
 
-Migrations novas (ex.: `ProviderHealth`, da SPEC-FDE 011) seguem o passo 3 antes de publicar o backend que depende delas.
+Migrations novas (ex.: `ProviderHealth`, da SPEC-FDE 011) seguem o passo 3 **antes do merge** do código que depende delas: o merge no `main` publica o backend. Como a migration só cria uma tabela, aplicá-la antes não afeta o código em produção. Sem ela, o `/health` responde 503 (a limpeza do cache não depende dessa tabela).
 
 **Limites conhecidos** (decisões D1–D3 da SPEC): os limites de login e de lookup, o single-flight e o intervalo mínimo por provedor ficam em memória **por instância** da função. Com várias instâncias ativas, o limite efetivo é multiplicado. O banco do deploy é um projeto Supabase separado do desenvolvimento local.
 

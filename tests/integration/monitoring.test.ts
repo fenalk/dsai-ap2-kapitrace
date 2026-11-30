@@ -105,6 +105,9 @@ describe('Monitoring and cache cleanup (SPEC-FDE 011)', () => {
 
   it('CA8: the cleanup route is 404 without CRON_SECRET and 401 without the right bearer', async () => {
     assert.equal((await server.fetch('/api/internal/cache-cleanup')).status, 404);
+    // A short secret slipping past startup validation keeps the route disabled, never 500.
+    process.env.CRON_SECRET = 'short';
+    assert.equal((await server.fetch('/api/internal/cache-cleanup', { headers: { Authorization: 'Bearer short' } })).status, 404);
     process.env.CRON_SECRET = SECRET;
     const missing = await server.fetch('/api/internal/cache-cleanup');
     assert.equal(missing.status, 401); assert.deepEqual(await missing.json(), { error: 'Unauthorized' });

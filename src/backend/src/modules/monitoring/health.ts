@@ -21,6 +21,6 @@ export async function health(req: Request, res: Response): Promise<void> {
   // Settings were validated at startup; reading them here keeps tests able to change them.
   const rows = await readDatabase(healthDbTimeoutMs());
   const { statusCode, body } = build_health(rows, configuredProviders(), providerDegradedAfterFailures(), new Date());
-  if (body.status !== 'ok') logEvent('health', body as unknown as Record<string, unknown>);
+  if (body.status !== 'ok') logEvent('health', { status: body.status, database: body.database, providers: body.providers }, body.status === 'unavailable' ? 'error' : 'info');
   res.status(statusCode).json(body);
 }

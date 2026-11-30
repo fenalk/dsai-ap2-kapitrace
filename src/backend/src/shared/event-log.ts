@@ -62,8 +62,9 @@ export function errorLabel(error: unknown): string {
   return typeof name === 'string' && SAFE_ERROR_NAME.test(name) ? name : 'Error';
 }
 
-export function logEvent(event: EventName, fields: Record<string, unknown>): void {
+/** The level is explicit: failures go to stderr, everything else to stdout. */
+export function logEvent(event: EventName, fields: Record<string, unknown>, level: 'info' | 'error' = 'info'): void {
   const line = format_event(event, fields);
-  if (fields.result === 'error' || fields.status === 'unavailable') console.error(line);
+  if (level === 'error') console.error(line);
   else console.log(line);
 }

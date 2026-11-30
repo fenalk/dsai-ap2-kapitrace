@@ -24,7 +24,10 @@ const digest = (value: string) => createHash('sha256').update(value).digest();
  * Without CRON_SECRET the route does not exist (404); a wrong secret is 401. Constant-time comparison over hashes.
  */
 export function requireCronSecret(req: Request, res: Response, next: NextFunction): void {
-  const secret = cronSecret();
+  let secret: string | undefined;
+  // validateConfig() already refuses a short secret at startup; if the environment changes anyway,
+  // the route stays disabled instead of answering 500.
+  try { secret = cronSecret(); } catch { secret = undefined; }
   if (!secret) { res.status(404).json({ error: 'Not Found' }); return; }
   const header = req.get('authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
@@ -40,7 +43,7 @@ export async function runCacheCleanup(req: Request, res: Response): Promise<void
     logEvent('cache_cleanup', { result: 'ok', ...deleted, retentionSeconds, durationMs: Date.now() - started });
     res.json({ deleted });
   } catch (error) {
-    logEvent('cache_cleanup', { result: 'error', error: errorLabel(error), retentionSeconds, durationMs: Date.now() - started });
+    logEvent('cache_cleanup', { result: 'error', error: errorLabel(error), retentionSeconds, durationMs: Date.now() - started }, 'error');
     res.status(500).json({ error: 'Cache cleanup failed' });
   }
 }

@@ -67,7 +67,7 @@ async function performLookup(type: IndicatorType, indicator: string): Promise<Lo
   const intelligence = await collectIntelligence(type, indicator);
   // A failed write never changes the lookup answer (SPEC-FDE 011, E1).
   try { await recordProviderHealth(intelligence.sources); }
-  catch (error) { logEvent('provider_health', { result: 'error', error: errorLabel(error) }); }
+  catch (error) { logEvent('provider_health', { result: 'error', error: errorLabel(error) }, 'error'); }
   if (!intelligence.analysis) {
     if (cached && Date.now() - Date.parse(cached.cachedAt) <= staleMaxAgeSeconds() * 1000) return cachedResponse(cached, true, intelligence.sources);
     if (!intelligence.successful) throw new LookupUnavailable(intelligence.sources);
@@ -119,6 +119,6 @@ export const lookupIndicator = async (req: Request, res: Response): Promise<void
 /** SPEC-FDE 011, E3: outcome and provider statuses only; the indicator is never logged. Cache hits carry no fresh statuses. */
 function logLookup(type: string, result: string, started: number, sources?: SourceResult[]): void {
   const providers = sources && Object.fromEntries(sources.filter(source => source.status !== 'not_applicable').map(source => [providerLabel(source.name), source.status]));
-  logEvent('lookup', { type, result, providers, durationMs: Date.now() - started });
+  logEvent('lookup', { type, result, providers, durationMs: Date.now() - started }, result === 'error' ? 'error' : 'info');
 }
 export const lookupIp = lookupIndicator;
