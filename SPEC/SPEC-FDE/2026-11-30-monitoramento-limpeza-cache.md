@@ -3,7 +3,7 @@
 - **ID:** SPEC-FDE 011
 - **Prioridade:** P2
 - **Data:** 2026-11-30
-- **Status:** implementada (SPEC: PR #81; código: PR do branch `feat/28-monitoramento-cache`). Aprovada em 2026-11-30 pela responsável pelo repositório, com as recomendações de D1–D4 (opção A nas quatro). Pendente: CA11 em produção e CA13 (validação manual)
+- **Status:** implementada (SPEC: PR #81; código: PR #83). Aprovada em 2026-11-30 pela responsável pelo repositório, com as recomendações de D1–D4 (opção A nas quatro). Pendente: CA11 em produção e CA13 (validação manual)
 - **Agente:** Claude Code (Claude Opus 5.5)
 - **Origem:** issue #28 (item 4.3 da ordem de implementação), derivada do diagnóstico em #1
 - **SPECs relacionadas:** [SPEC-FDE 001](2026-11-18-consulta-indicadores-seguranca.md) (TTL de 24 h/5 min, cache `stale` de até 48 h, status das fontes), [SPEC-FDE 007](2026-11-24-limite-tentativas-login.md) (log sanitizado), [SPEC-FDE 009](2026-11-29-deploy-vercel-supabase.md) (Vercel, `vercel.json`, `/health` checando o banco deixado para este item), [SPEC-2026-10-06-supabase](../2026-10-06-supabase-postgresql-migration.md) (migrations e RLS), [SPEC-FDE 010](2026-11-30-reconsulta-agendada-watchlist.md) (proposta em paralelo: endpoint interno com segredo e gatilho agendado, padrão seguido aqui na D2)
