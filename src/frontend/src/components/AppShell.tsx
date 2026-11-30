@@ -119,7 +119,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <Suspense fallback={<NavLinks active={pathname === '/dashboard' ? 'watchlist' : null} />}>
+        <Suspense fallback={<NavLinks active={activeNavKey(pathname, null) === 'watchlist' ? 'watchlist' : null} />}>
           <ActiveNavLinks />
         </Suspense>
       </aside>

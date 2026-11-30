@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, type WatchlistItem } from '@/lib/api';
 import { countByFilter, filterWatchlist, lookupHref, refreshSummary, restoreItem, watchlistFilters, watchlistTypeLabel, type WatchlistFilter } from '@/lib/watchlist';
+import { reportHref, reportUnavailableReason } from '@/lib/watchlist-report';
 import RequireSession from '@/components/RequireSession';
 import Alert from '@/components/ui/Alert';
 import Badge from '@/components/ui/Badge';
@@ -110,11 +111,19 @@ function WatchlistContent() {
   const counts = countByFilter(items);
   const visible = filterWatchlist(items, filter, text);
   const filtered = filter !== 'all' || text.trim() !== '';
+  // E5 (SPEC-FDE 012): disabled while loading, on error, with an empty list or only email items.
+  const reportBlocked = loading || loadError ? 'Carregue a watchlist para gerar o relatório.' : reportUnavailableReason(items);
 
   return <div className="page-content">
     <div className="page-header">
       <div><h1>Watchlist</h1><p>Indicadores monitorados na sua conta.</p></div>
-      <ButtonLink href="/lookup"><Icon name="search" />Consultar indicador</ButtonLink>
+      <div className="cluster">
+        {reportBlocked
+          ? <Button variant="secondary" disabled title={reportBlocked} aria-describedby="watchlist-report-reason" data-testid="watchlist-report-link"><Icon name="file" />Relatório PDF</Button>
+          : <ButtonLink href={reportHref(filter)} variant="secondary" data-testid="watchlist-report-link"><Icon name="file" />Relatório PDF</ButtonLink>}
+        <ButtonLink href="/lookup"><Icon name="search" />Consultar indicador</ButtonLink>
+        {reportBlocked && <span id="watchlist-report-reason" className="visually-hidden">{reportBlocked}</span>}
+      </div>
     </div>
 
     {actionError && <Alert tone="danger" data-testid="watchlist-error"><p>{actionError}</p></Alert>}

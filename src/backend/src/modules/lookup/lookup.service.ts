@@ -7,7 +7,7 @@ import { errorLabel, logEvent } from '../../shared/event-log';
 import { recordProviderHealth } from '../monitoring/provider-health';
 
 const VERSION = 'real-api-v1';
-interface CachedData {
+export interface CachedData {
   scoreVersion: string;
   indicator: string;
   type: IndicatorType;
@@ -56,6 +56,32 @@ function parseCache(row: CacheRow | null, type: IndicatorType, indicator: string
     if (!Number.isFinite(collected) || !Number.isFinite(expires) || collected > Date.now() || expires <= collected || expires - collected > cacheTtlSeconds() * 1000) return null;
     return data;
   } catch { return null; }
+}
+type CacheKeyRow = CacheRow & { key: string };
+async function readCacheBatch(type: IndicatorType, indicators: string[]): Promise<CacheKeyRow[]> {
+  if (type === 'ip') return (await prisma.ipCache.findMany({ where: { ip: { in: indicators } } })).map(row => ({ ...row, key: row.ip }));
+  if (type === 'domain') return (await prisma.domainCache.findMany({ where: { domain: { in: indicators } } })).map(row => ({ ...row, key: row.domain }));
+  return (await prisma.hashCache.findMany({ where: { hash: { in: indicators } } })).map(row => ({ ...row, key: row.hash }));
+}
+export const CACHE_READ_MAX_INDICATORS = 500;
+/**
+ * Validated cache entries of many normalized indicators, without any collection (SPEC-FDE 012, E1): one query per
+ * type, never one per item, and at most CACHE_READ_MAX_INDICATORS entries (RangeError above that).
+ * Freshness (valid, stale within 48 h or too old) is decided by the caller.
+ */
+export async function readCachedAssessments(indicators: readonly { type: IndicatorType; indicator: string }[]): Promise<Map<string, CachedData>> {
+  // Defensive contract: callers cut their lists first (the report stops at 200); a larger list never reaches the database.
+  if (indicators.length > CACHE_READ_MAX_INDICATORS) throw new RangeError('Too many indicators for one cache read');
+  const result = new Map<string, CachedData>();
+  for (const type of ['ip', 'domain', 'hash'] as const) {
+    const values = [...new Set(indicators.filter(entry => entry.type === type).map(entry => entry.indicator))];
+    if (values.length === 0) continue;
+    for (const row of await readCacheBatch(type, values)) {
+      const data = parseCache(row, type, row.key);
+      if (data) result.set(`${type}:${row.key}`, data);
+    }
+  }
+  return result;
 }
 function cachedResponse(data: CachedData, stale = false, failureSources?: SourceResult[]): LookupResponse {
   return { source: 'cache', indicator: data.indicator, type: data.type, threatScore: data.threatScore, riskLevel: data.riskLevel, analysis: data.analysis, data, sources: failureSources ?? data.sources, cachedAt: data.cachedAt, expiresAt: data.expiresAt, stale, partial: stale || data.partial, assessmentStatus: stale ? 'stale' : 'assessed', scoreVersion: VERSION };
