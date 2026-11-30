@@ -85,3 +85,13 @@ model EmailCache {
   data        String
   updatedAt   DateTime @updatedAt
 }
+
+// Last observed state of each consulted provider (SPEC-FDE 011, E1). Never stores URLs, keys or indicators.
+model ProviderHealth {
+  provider            String    @id
+  lastStatus          String
+  consecutiveFailures Int       @default(0)
+  lastOkAt            DateTime?
+  lastFailureAt       DateTime?
+  updatedAt           DateTime  @updatedAt
+}

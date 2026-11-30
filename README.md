@@ -220,6 +220,7 @@ Especificação: [SPEC-FDE 009](SPEC/SPEC-FDE/2026-11-29-deploy-vercel-supabase.
 | `ABUSEIPDB_API_KEY`, `VIRUSTOTAL_API_KEY` | chaves reais; as demais vazias ficam `not_configured` |
 | `TRUST_PROXY` | `1`: os limites de login e de lookup usam o IP do cliente informado pela Vercel |
 | `CORS_ORIGINS` | URL de produção do frontend, sem barra final (`https://<frontend>.vercel.app`); várias separadas por vírgula |
+| `CRON_SECRET` | aleatório, com 32 caracteres ou mais (ex.: `openssl rand -hex 32`); a Vercel o envia ao chamar a limpeza do cache ([Monitoramento](#monitoramento-e-limpeza-do-cache)) |
 
 Sem `TRUST_PROXY`, `X-Forwarded-For` é ignorado. Sem `CORS_ORIGINS`, qualquer origem é aceita, como no desenvolvimento local. Com a lista definida, uma origem fora dela não recebe nenhum cabeçalho CORS. Valores inválidos impedem o backend de subir, sem imprimir o valor.
 
@@ -234,6 +235,8 @@ Sem `TRUST_PROXY`, `X-Forwarded-For` é ignorado. Sem `CORS_ORIGINS`, qualquer o
 5. Publicar o frontend; depois preencher `CORS_ORIGINS` no backend com a URL do frontend e publicar o backend de novo.
 6. Verificar pelo navegador: cadastro, login, consulta de um IP público (primeiro `api`, depois `cache`) e watchlist. Conferir o limite de login vindo de duas redes diferentes.
 7. Remover as contas de teste e atualizar o link no topo deste README.
+
+Migrations novas (ex.: `ProviderHealth`, da SPEC-FDE 011) seguem o passo 3 **antes do merge** do código que depende delas: o merge no `main` publica o backend. Como a migration só cria uma tabela, aplicá-la antes não afeta o código em produção. Sem ela, o `/health` responde 503 (a limpeza do cache não depende dessa tabela).
 
 **Limites conhecidos** (decisões D1–D3 da SPEC): os limites de login e de lookup, o single-flight e o intervalo mínimo por provedor ficam em memória **por instância** da função. Com várias instâncias ativas, o limite efetivo é multiplicado. O banco do deploy é um projeto Supabase separado do desenvolvimento local.
 
@@ -269,6 +272,26 @@ Com os padrões e o VirusTotal a 15 s, cada execução reavalia até 2 indicador
 4. Rodar o workflow uma vez por "Run workflow" e conferir a resposta. Sem a variável ou o secret, o workflow só avisa e termina sem erro.
 
 **Limites conhecidos:** o GitHub desativa workflows agendados de repositório público depois de 60 dias sem atividade. O orçamento conta indicadores distintos pela última reavaliação: com `WATCHLIST_REFRESH_INTERVAL_SECONDS` abaixo de 24 h, o mesmo indicador pode ser coletado mais de uma vez por dia e contar uma vez só. O intervalo por provedor continua por instância (D1 da SPEC-FDE 009), e as consultas dos usuários dividem a cota com o job.
+
+### Monitoramento e limpeza do cache
+
+Especificação: [SPEC-FDE 011](SPEC/SPEC-FDE/2026-11-30-monitoramento-limpeza-cache.md).
+
+**`GET /health`** (público) faz `SELECT 1` no banco com prazo de `HEALTH_DB_TIMEOUT_MS` (padrão 2 s) e informa o estado de cada provedor **configurado**:
+
+```json
+{ "status": "ok", "timestamp": "…", "database": "ok", "providers": { "abuseipdb": "ok", "virustotal": "unknown" } }
+```
+
+- `status`: `ok`; `degraded` (banco ok, algum provedor `degraded`); `unavailable` (banco falhou: HTTP 503, sem `providers`).
+- Provedor: `ok`, `degraded` (`PROVIDER_DEGRADED_AFTER_FAILURES` coletas seguidas com `timeout`, `unavailable` ou `invalid_response`; padrão 3) ou `unknown` (nenhuma coleta registrada ainda, por exemplo logo após o deploy).
+- O estado fica na tabela `ProviderHealth`, atualizada depois de cada coleta real; HIT de cache não conta. `ok`/`not_found` zeram a sequência; `rate_limited` não soma nem zera, porque também vem do intervalo mínimo local. A resposta nunca traz mensagem de erro, URL, contagem ou provedor não configurado.
+
+**Logs:** cada consulta gera uma linha JSON `{"event":"lookup","type":…,"result":…,"providers":{…},"durationMs":…}`, sem o indicador. Também há eventos `health` (só quando não está `ok`), `cache_cleanup` e `provider_health` (falha ao gravar o estado, sem afetar a consulta). O log de requisições mostra a rota sem o indicador (`GET /api/lookup/ip/:indicator 200 …`).
+
+**Limpeza:** um Vercel Cron diário (`0 9 * * *`, 06h de Brasília, em `src/backend/vercel.json`) chama `GET /api/internal/cache-cleanup` com `Authorization: Bearer <CRON_SECRET>`. A rota apaga de `IpCache`, `DomainCache` e `HashCache` as linhas com `updatedAt` mais antigo que `LOOKUP_CACHE_RETENTION_SECONDS` (padrão 72 h) e responde só as contagens. A retenção não pode ser menor que o `stale` (48 h) nem que os TTLs: o backend não sobe com um valor assim. Sem `CRON_SECRET` a rota responde 404; com segredo errado, 401. `EmailCache` e as demais tabelas não são tocadas. Para rodar manualmente: `curl -H "Authorization: Bearer $CRON_SECRET" https://<backend>.vercel.app/api/internal/cache-cleanup`, com o segredo vindo de uma variável, fora do histórico do shell.
+
+**Alerta:** o workflow `Monitor` (`.github/workflows/monitor.yml`) roda a cada 15 min no `main` e consulta o `/health` da variável de repositório `MONITOR_HEALTH_URL` (Settings → Secrets and variables → Actions → Variables; sem ela, o job só avisa). Se duas verificações com 1 min de intervalo não voltarem `200` com `status: ok`, ele abre a issue "[monitoramento] KapiTrace com problema" (label `monitoramento`, criada se faltar), e quem acompanha o repositório recebe o email do GitHub. Quando o `/health` volta a `ok`, o workflow comenta e fecha a issue. Ao receber o alerta: conferir os eventos `health`/`lookup` nos logs da função na Vercel e o painel do Supabase. Limites: o GitHub pode atrasar execuções agendadas e desativa o agendamento após 60 dias sem atividade no repositório.
 
 ### Score e cache real
 
