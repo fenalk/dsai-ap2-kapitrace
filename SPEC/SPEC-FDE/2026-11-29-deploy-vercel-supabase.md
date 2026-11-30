@@ -45,7 +45,7 @@
 - `npm run dev` e `npm start` continuam funcionando como hoje, com `server.ts`.
 - A forma exata (suporte nativo da Vercel a Express ou um handler em `api/`) fica a critério da implementação, que deve documentá-la no README. Sem dependência nova (`AGENTS.md`, seção 8).
 - Config inválida continua falhando rápido e sem imprimir valores. Na Vercel isso aparece como erro da função, não como resposta com detalhes.
-- `src/backend/package.json` declara `engines.node` `>=22`, para a Vercel usar Node 22 ou mais novo.
+- `src/backend/package.json` declara `engines.node` `22.x`, a mesma major do CI (`NODE_VERSION: '22'`). Com `>=22`, a Vercel escolhia a major mais nova (26.x), que o CI não testa (ajuste de 2026-11-30, PR de correção do deploy).
 - O `prisma generate` do `postinstall` roda no build da Vercel. O build **não** roda `db:deploy` nem acessa o banco.
 
 ### E2 — Configuração versionada (`src/backend/vercel.json`, se a forma escolhida em E1 exigir)
