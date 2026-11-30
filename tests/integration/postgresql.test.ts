@@ -5,18 +5,20 @@ import path from 'node:path';
 import { startTestServer, prisma, type TestServer } from '../test-helper';
 import { PrismaClient } from '../../src/backend/node_modules/@prisma/client';
 import { testSchema } from '../postgres-helper';
-import { inspectDatabase, INITIAL_MIGRATION, SECURITY_MIGRATION, HISTORY_MIGRATION } from '../../scripts/database-schema.mjs';
+import { inspectDatabase, runtimeTables, INITIAL_MIGRATION, SECURITY_MIGRATION, HISTORY_MIGRATION, PROVIDER_HEALTH_MIGRATION } from '../../scripts/database-schema.mjs';
 describe('PostgreSQL migrations, RLS and safe schema adoption', () => {
   let server: TestServer;
   before(async () => { server = await startTestServer(); });
   after(async () => { await server.close(); });
   it('applies all real migrations and isolates each process in its own schema', async () => {
     const rows = await prisma.$queryRaw<{ migration_name: string }[]>`SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NOT NULL`;
-    assert.deepEqual(rows.map(row=>row.migration_name).sort(), [INITIAL_MIGRATION,SECURITY_MIGRATION,HISTORY_MIGRATION]);
+    assert.deepEqual(rows.map(row=>row.migration_name).sort(), [INITIAL_MIGRATION,SECURITY_MIGRATION,HISTORY_MIGRATION,PROVIDER_HEALTH_MIGRATION]);
     const [{ schema }] = await prisma.$queryRaw<{ schema: string }[]>`SELECT current_schema()::text AS schema`;
     assert.equal(schema, testSchema); assert.notEqual(schema, 'public');
-    const result = await inspectDatabase(prisma);
-    assert.deepEqual(result.issues, []); assert.equal(result.tables.length,7); assert.ok(result.tables.every((table: { rls_enabled: boolean; backend_access: boolean })=>table.rls_enabled && table.backend_access));
+    const result = await inspectDatabase(prisma, runtimeTables);
+    assert.deepEqual(result.issues, []); assert.equal(result.tables.length,8); assert.ok(result.tables.every((table: { rls_enabled: boolean; backend_access: boolean; public_api_access: boolean })=>table.rls_enabled && table.backend_access && !table.public_api_access));
+    // db:baseline still adopts only the seven initial tables.
+    assert.equal((await inspectDatabase(prisma)).tables.length,7);
   });
   it('protects Prisma history and db:check includes it', async () => {
     const state=await inspectDatabase(prisma);
@@ -42,8 +44,8 @@ describe('PostgreSQL migrations, RLS and safe schema adoption', () => {
       SELECT has_table_privilege(r.oid,c.oid,'SELECT') AS allowed
       FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
       WHERE r.rolname IN ('anon','authenticated') AND n.nspname=current_schema()
-        AND c.relname IN ('User','AuditLog','Watchlist','IpCache','DomainCache','HashCache','EmailCache','_prisma_migrations')`;
-    if (process.env.KAPITRACE_TEST_SUPABASE_ROLES === '1') assert.equal(rows.length, 16);
+        AND c.relname IN ('User','AuditLog','Watchlist','IpCache','DomainCache','HashCache','EmailCache','ProviderHealth','_prisma_migrations')`;
+    if (process.env.KAPITRACE_TEST_SUPABASE_ROLES === '1') assert.equal(rows.length, 18);
     assert.ok(rows.every(row=>!row.allowed));
   });
   it('validates an existing schema for baseline without resetting or erasing records', async () => {
@@ -71,6 +73,14 @@ describe('PostgreSQL migrations, RLS and safe schema adoption', () => {
       assert.deepEqual(state.issues,[]); assert.ok(state.tables.every((table: { rls_enabled: boolean })=>table.rls_enabled));
       assert.ok(await target.user.findUnique({where:{id:user.id}}));
     } finally { await target.$disconnect(); await prisma.$executeRawUnsafe(`DROP SCHEMA IF EXISTS "${adoption}" CASCADE`); }
+  });
+  it('db:check requires the ProviderHealth table from the SPEC-FDE 011 migration', async () => {
+    const root=path.resolve(__dirname,'../..');
+    await prisma.$executeRawUnsafe('ALTER TABLE "ProviderHealth" RENAME TO "ProviderHealthMoved"');
+    try {
+      assert.ok((await inspectDatabase(prisma, runtimeTables)).issues.some((issue: string)=>issue.startsWith('ProviderHealth')));
+      assert.throws(()=>execFileSync(process.execPath,[path.join(root,'scripts/database.mjs'),'check'],{cwd:root,env:process.env,stdio:'pipe'}));
+    } finally { await prisma.$executeRawUnsafe('ALTER TABLE "ProviderHealthMoved" RENAME TO "ProviderHealth"'); }
   });
   it('refuses baseline validation for incompatible existing columns', async () => {
     await prisma.$executeRawUnsafe('ALTER TABLE "IpCache" RENAME COLUMN "data" TO "incompatible_data"');

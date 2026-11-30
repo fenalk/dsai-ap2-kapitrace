@@ -38,6 +38,25 @@ export function corsOrigins(): string[] | undefined {
     return value;
   });
 }
+/** Monitoring and cache retention settings (SPEC-FDE 011). */
+export const cacheTtlSeconds = (): number => setting('LOOKUP_CACHE_TTL_SECONDS', 86400, 1, 604800);
+export const partialCacheTtlSeconds = (): number => setting('LOOKUP_PARTIAL_CACHE_TTL_SECONDS', 300, 1, 604800);
+export const staleMaxAgeSeconds = (): number => setting('LOOKUP_STALE_MAX_AGE_SECONDS', 172800, 1, 604800);
+/** Never shorter than any window in which a cache row can still be served (valid or stale). */
+export function cacheRetentionSeconds(): number {
+  const retention = setting('LOOKUP_CACHE_RETENTION_SECONDS', 259200, 1, 1209600);
+  if (retention < Math.max(cacheTtlSeconds(), partialCacheTtlSeconds(), staleMaxAgeSeconds())) throw new Error('Invalid configuration: LOOKUP_CACHE_RETENTION_SECONDS');
+  return retention;
+}
+export const providerDegradedAfterFailures = (): number => setting('PROVIDER_DEGRADED_AFTER_FAILURES', 3, 1, 100);
+export const healthDbTimeoutMs = (): number => setting('HEALTH_DB_TIMEOUT_MS', 2000, 100, 10000);
+/** Secret Vercel Cron sends as Bearer. Empty = internal cleanup route disabled (404). */
+export function cronSecret(): string | undefined {
+  const value = process.env.CRON_SECRET;
+  if (!value) return undefined;
+  if (value.length < 32) throw new Error('Invalid configuration: CRON_SECRET');
+  return value;
+}
 export function validateConfig(): void {
   jwtSecret();
   trustProxy();
@@ -54,6 +73,10 @@ export function validateConfig(): void {
   setting('LOGIN_MAX_FAILURES_PER_IP', 20, 1, 100000);
   setting('LOGIN_WINDOW_SECONDS', 900, 1, 86400);
   for (const name of ['LOOKUP_CACHE_TTL_SECONDS', 'LOOKUP_PARTIAL_CACHE_TTL_SECONDS', 'LOOKUP_STALE_MAX_AGE_SECONDS']) setting(name, 86400, 1, 604800);
+  cacheRetentionSeconds();
+  providerDegradedAfterFailures();
+  healthDbTimeoutMs();
+  cronSecret();
   for (const name of ['ABUSEIPDB', 'VIRUSTOTAL', 'SHODAN', 'GREYNOISE', 'OTX', 'URLSCAN', 'IPINFO']) setting(`${name}_MIN_INTERVAL_MS`, 1000, 0, 86400000);
 }
 

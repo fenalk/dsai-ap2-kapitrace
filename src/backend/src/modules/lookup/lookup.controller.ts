@@ -3,7 +3,9 @@ import prisma from '../../shared/prisma';
 import { normalizeIndicator } from '../threat-analyzer/validators';
 import { collectIntelligence, IndicatorType, SourceResult } from '../intelligence/intelligence.service';
 import { ThreatScoreResult } from '../threat-analyzer/threat-score.service';
-import { setting } from '../../shared/config';
+import { cacheTtlSeconds, partialCacheTtlSeconds, staleMaxAgeSeconds } from '../../shared/config';
+import { errorLabel, logEvent, providerLabel } from '../../shared/event-log';
+import { recordProviderHealth } from '../monitoring/provider-health';
 
 const VERSION = 'real-api-v1';
 interface CachedData {
@@ -52,7 +54,7 @@ function parseCache(row: CacheRow | null, type: IndicatorType, indicator: string
     if (data.scoreVersion !== VERSION || data.type !== type || data.indicator !== indicator || !Number.isFinite(data.threatScore) || data.threatScore < 0 || data.threatScore > 100 || !data.analysis || data.analysis.score !== data.threatScore || !Array.isArray(data.sources)) return null;
     const collected = Date.parse(data.cachedAt);
     const expires = Date.parse(data.expiresAt);
-    if (!Number.isFinite(collected) || !Number.isFinite(expires) || collected > Date.now() || expires <= collected || expires - collected > setting('LOOKUP_CACHE_TTL_SECONDS', 86400, 1, 604800) * 1000) return null;
+    if (!Number.isFinite(collected) || !Number.isFinite(expires) || collected > Date.now() || expires <= collected || expires - collected > cacheTtlSeconds() * 1000) return null;
     return data;
   } catch { return null; }
 }
@@ -63,12 +65,15 @@ async function performLookup(type: IndicatorType, indicator: string): Promise<Lo
   const cached = parseCache(await readCache(type, indicator), type, indicator);
   if (cached && Date.parse(cached.expiresAt) > Date.now()) return cachedResponse(cached);
   const intelligence = await collectIntelligence(type, indicator);
+  // A failed write never changes the lookup answer (SPEC-FDE 011, E1).
+  try { await recordProviderHealth(intelligence.sources); }
+  catch (error) { logEvent('provider_health', { result: 'error', error: errorLabel(error) }); }
   if (!intelligence.analysis) {
-    if (cached && Date.now() - Date.parse(cached.cachedAt) <= setting('LOOKUP_STALE_MAX_AGE_SECONDS', 172800, 1, 604800) * 1000) return cachedResponse(cached, true, intelligence.sources);
+    if (cached && Date.now() - Date.parse(cached.cachedAt) <= staleMaxAgeSeconds() * 1000) return cachedResponse(cached, true, intelligence.sources);
     if (!intelligence.successful) throw new LookupUnavailable(intelligence.sources);
   }
   const now = new Date().toISOString();
-  const ttl = intelligence.partial ? setting('LOOKUP_PARTIAL_CACHE_TTL_SECONDS', 300, 1, 604800) : setting('LOOKUP_CACHE_TTL_SECONDS', 86400, 1, 604800);
+  const ttl = intelligence.partial ? partialCacheTtlSeconds() : cacheTtlSeconds();
   const data = { scoreVersion: VERSION, indicator, type, threatScore: intelligence.analysis?.score ?? null, riskLevel: intelligence.analysis?.riskLevel ?? null, analysis: intelligence.analysis, sources: intelligence.sources, factors: intelligence.factors, partial: intelligence.partial, cachedAt: now, expiresAt: new Date(Date.parse(now) + ttl * 1000).toISOString() };
   // Unknown reputation is never persisted as a numeric clean score.
   if (data.threatScore !== null) {
@@ -88,6 +93,7 @@ export const lookupIndicator = async (req: Request, res: Response): Promise<void
     return;
   }
   const key = `${type}:${indicator}`;
+  const started = Date.now();
   try {
     let request = pending.get(key);
     if (!request) {
@@ -95,8 +101,11 @@ export const lookupIndicator = async (req: Request, res: Response): Promise<void
       request = performLookup(type as IndicatorType, indicator).finally(() => pending.delete(key));
       pending.set(key, request);
     }
-    res.json(await request);
+    const result = await request;
+    logLookup(type, result.source === 'cache' ? result.stale ? 'stale' : 'cache' : result.assessmentStatus === 'insufficient_data' ? 'insufficient_data' : 'api', started, result.source === 'cache' && !result.stale ? undefined : result.sources);
+    res.json(result);
   } catch (error) {
+    logLookup(type, error instanceof LookupUnavailable ? 'unavailable' : 'error', started, error instanceof LookupUnavailable ? error.sources : undefined);
     if (error instanceof LookupUnavailable) {
       const retry = Math.min(...error.sources.filter(source => source.retryAfter).map(source => source.retryAfter!));
       if (Number.isFinite(retry)) res.setHeader('Retry-After', retry);
@@ -107,4 +116,9 @@ export const lookupIndicator = async (req: Request, res: Response): Promise<void
     }
   }
 };
+/** SPEC-FDE 011, E3: outcome and provider statuses only; the indicator is never logged. Cache hits carry no fresh statuses. */
+function logLookup(type: string, result: string, started: number, sources?: SourceResult[]): void {
+  const providers = sources && Object.fromEntries(sources.filter(source => source.status !== 'not_applicable').map(source => [providerLabel(source.name), source.status]));
+  logEvent('lookup', { type, result, providers, durationMs: Date.now() - started });
+}
 export const lookupIp = lookupIndicator;
