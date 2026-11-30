@@ -85,11 +85,12 @@ Orçamento diário: o job conta, no banco, quantos indicadores distintos receber
 | `WATCHLIST_REFRESH_INTERVAL_SECONDS` | 86400 | 3600–604800 | idade mínima para reavaliar um indicador |
 | `WATCHLIST_REFRESH_BATCH_SIZE` | 2 | 1–50 | indicadores por execução |
 | `WATCHLIST_REFRESH_DAILY_LIMIT` | 100 | 1–5000 | indicadores com coleta nas últimas 24 h |
-| `WATCHLIST_REFRESH_DEADLINE_MS` | 25000 | 1000–290000 | prazo de uma execução; abaixo do `maxDuration` da função |
+| `WATCHLIST_REFRESH_DEADLINE_MS` | 27000 | 1000–290000 | prazo de uma execução; abaixo do `maxDuration` da função |
 
 - Valor inválido falha em `validateConfig()` sem imprimir o valor (padrão atual).
 - O padrão de `WATCHLIST_REFRESH_INTERVAL_SECONDS` coincide com o TTL do cache completo: uma reavaliação nunca é respondida por cache completo ainda válido.
-- Com os padrões e VirusTotal a 15 s: no máximo 2 indicadores por execução dentro de 25 s (10 s de lookup + 15 s de intervalo). O teto diário de 100 deixa cerca de 400 chamadas/dia do VirusTotal para os usuários.
+- Com os padrões e VirusTotal a 15 s: no máximo 2 indicadores por execução. O segundo só começa depois dos 15 s do intervalo e precisa caber com o prazo do lookup (10 s), ou seja, até ~25 s mais o tempo de leitura do cache; por isso o prazo padrão é 27 s, deixando ~3 s para gravar os resultados e liberar o lease antes dos 30 s da função. O teto diário de 100 deixa cerca de 400 chamadas/dia do VirusTotal para os usuários.
+- Correção de 2026-11-30, antes do código: o padrão proposto era 25 s, que nunca comportaria o segundo indicador (15 s + 10 s passam de 25 s por alguns milissegundos). A conta da D2 (2 por execução) não muda.
 
 ### E7 — API e tela da watchlist
 
