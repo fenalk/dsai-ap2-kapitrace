@@ -10,6 +10,10 @@ const cooldown = new Map<string, number>();
 const nextRequest = new Map<string, number>();
 let active = 0;
 export function resetHttpState(): void { cooldown.clear(); nextRequest.clear(); }
+/** Milliseconds until `provider` may be called again (configured interval or Retry-After cooldown), in this process. */
+export function providerReadyInMs(provider: string, now = Date.now()): number {
+  return Math.max(0, (nextRequest.get(provider) ?? 0) - now, (cooldown.get(provider) ?? 0) - now);
+}
 export function retryAfterSeconds(value: string | null, now = Date.now()): number {
   if (!value) return 60;
   const seconds = /^\d+$/.test(value.trim()) ? Number(value) : (Date.parse(value) - now) / 1000;

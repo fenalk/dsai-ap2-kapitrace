@@ -2,12 +2,11 @@
 export const INITIAL_MIGRATION = '20261006000100_initial_postgresql';
 export const SECURITY_MIGRATION = '20261006000200_backend_only_security';
 export const HISTORY_MIGRATION = '20261006000300_private_migration_history';
+export const WATCHLIST_REFRESH_MIGRATION = '20261130000100_watchlist_refresh';
 export const PROVIDER_HEALTH_MIGRATION = '20261130000100_provider_health';
 const text = ['text', false];
 const date = ['timestamp', false];
 const score = ['float8', false];
-const integer = ['int4', false];
-const optionalDate = ['timestamp', true];
 export const expectedTables = {
   User: { id: text, email: text, password: text, name: ['text', true], role: text, createdAt: date, updatedAt: date },
   AuditLog: { id: text, userId: text, action: text, details: ['text', true], createdAt: date },
@@ -17,12 +16,25 @@ export const expectedTables = {
   HashCache: { hash: text, threatScore: score, data: text, updatedAt: date },
   EmailCache: { email: text, threatScore: score, data: text, updatedAt: date },
 };
-// Tables added by later migrations. db:baseline only adopts the initial tables; db:check expects all of them.
-export const runtimeTables = {
-  ...expectedTables,
-  ProviderHealth: { provider: text, lastStatus: text, consecutiveFailures: integer, lastOkAt: optionalDate, lastFailureAt: optionalDate, updatedAt: date },
+// Added by later migrations (SPEC-FDE 010 and 011). Kept apart from expectedTables: baseline adopts the
+// initial SQL-Editor schema, which predates them; db:check (after deploy) requires both.
+export const laterColumns = {
+  Watchlist: { lastCheckedAt: ['timestamp', true], lastStatus: ['text', true], lastThreatScore: ['float8', true], lastRiskLevel: ['text', true] },
+  JobLease: { name: text, ownerId: text, leaseUntil: ['timestamptz', false] },
+  ProviderHealth: { provider: text, lastStatus: text, consecutiveFailures: ['int4', false], lastOkAt: ['timestamp', true], lastFailureAt: ['timestamp', true], updatedAt: date },
 };
-export async function inspectDatabase(client, required = expectedTables) {
+const checkedTables = new Set([...Object.keys(expectedTables), ...Object.keys(laterColumns)]);
+function columnIssues(columns, table, required) {
+  const issues = [];
+  for (const [name, [type, nullable]] of Object.entries(required)) {
+    const column = columns.find(value => value.table_name === table && value.column_name === name);
+    if (!column || column.udt_name !== type || (column.is_nullable === 'YES') !== nullable || type.startsWith('timestamp') && column.datetime_precision !== 3) issues.push(`${table}.${name}: incompatible column`);
+    if (column && name === 'createdAt' && !column.column_default) issues.push(`${table}.${name}: database default required`);
+    if (column && table === 'User' && name === 'role' && !column.column_default?.includes("'viewer'")) issues.push('User.role: default viewer required');
+  }
+  return issues;
+}
+export async function inspectDatabase(client) {
   const columns = await client.$queryRaw`
     SELECT table_name, column_name, udt_name, is_nullable, datetime_precision, column_default
     FROM information_schema.columns WHERE table_schema = current_schema()`;
@@ -59,19 +71,18 @@ export async function inspectDatabase(client, required = expectedTables) {
     WHERE n.nspname = current_schema() AND c.relkind = 'r'`;
   const [{ schema }] = await client.$queryRaw`SELECT current_schema()::text AS schema`;
   const issues = [];
-  for (const [table, columnsOf] of Object.entries(required)) {
-    for (const [name, [type, nullable]] of Object.entries(columnsOf)) {
-      const column = columns.find(value => value.table_name === table && value.column_name === name);
-      if (!column || column.udt_name !== type || (column.is_nullable === 'YES') !== nullable || type === 'timestamp' && column.datetime_precision !== 3) issues.push(`${table}.${name}: incompatible column`);
-      if (column && name === 'createdAt' && !column.column_default) issues.push(`${table}.${name}: database default required`);
-      if (column && table === 'User' && name === 'role' && !column.column_default?.includes("'viewer'")) issues.push('User.role: default viewer required');
-    }
-    const primary = 'id' in columnsOf ? 'id' : Object.keys(columnsOf)[0];
+  for (const [table, required] of Object.entries(expectedTables)) {
+    issues.push(...columnIssues(columns, table, required));
+    const primary = table.endsWith('Cache') ? Object.keys(required)[0] : 'id';
     if (!indexes.some(index => index.table_name === table && index.primary_key && index.columns.length === 1 && index.columns[0] === primary)) issues.push(`${table}: primary key missing`);
   }
   if (!indexes.some(index => index.table_name === 'User' && index.unique_key && index.columns.length === 1 && index.columns[0] === 'email')) issues.push('User.email: unique index required');
   for (const table of ['Watchlist', 'AuditLog']) {
     if (!foreignKeys.some(key => key.table_name === table && key.parent_table === 'User' && key.parent_schema === schema && key.columns.length === 1 && key.columns[0] === 'userId' && key.parent_columns.length === 1 && key.parent_columns[0] === 'id' && key.on_update === 'c' && key.on_delete === 'r')) issues.push(`${table}.userId: compatible foreign key required`);
   }
-  return { issues, tables: tables.filter(table => table.table_name in required), migrationHistory: tables.find(table=>table.table_name==='_prisma_migrations') };
+  const laterIssues = Object.entries(laterColumns).flatMap(([table, required]) => columnIssues(columns, table, required));
+  for (const [table, key] of [['JobLease', 'name'], ['ProviderHealth', 'provider']]) {
+    if (!indexes.some(index => index.table_name === table && index.primary_key && index.columns.length === 1 && index.columns[0] === key)) laterIssues.push(`${table}: primary key missing`);
+  }
+  return { issues, laterIssues, tables: tables.filter(table => checkedTables.has(table.table_name)), migrationHistory: tables.find(table=>table.table_name==='_prisma_migrations') };
 }

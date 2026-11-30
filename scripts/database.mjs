@@ -5,7 +5,7 @@ import { loadEnvFile } from 'node:process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { inspectDatabase, expectedTables, runtimeTables, INITIAL_MIGRATION } from './database-schema.mjs';
+import { inspectDatabase, expectedTables, INITIAL_MIGRATION } from './database-schema.mjs';
 const backend = fileURLToPath(new URL('../src/backend/', import.meta.url));
 const require = createRequire(path.join(backend, 'package.json'));
 const { PrismaClient } = require('@prisma/client');
@@ -36,12 +36,13 @@ try {
     client = new PrismaClient({ datasources: { db: { url: configuration(operation === 'check' ? 'DATABASE_URL' : 'DIRECT_URL') } } });
     await client.$queryRaw`SELECT 1`;
     if (operation === 'baseline' || operation === 'check') {
-      const state = await inspectDatabase(client, operation === 'check' ? runtimeTables : expectedTables);
+      const state = await inspectDatabase(client);
       if (state.issues.length) { console.error(state.issues.join('\n')); throw new Error('Incompatible existing model tables'); }
       if (operation === 'check') {
+        if (state.laterIssues.length) { console.error(state.laterIssues.join('\n')); throw new Error('Pending migrations: run db:deploy'); }
         if (state.tables.some(table => !table.rls_enabled || !table.backend_access || table.public_api_access) ||
             !state.migrationHistory?.rls_enabled || !state.migrationHistory.backend_access || state.migrationHistory.public_api_access) throw new Error('RLS/backend role configuration incomplete');
-        console.log('PostgreSQL runtime connection, model tables, private migration history and backend-only RLS verified.');
+        console.log('PostgreSQL runtime connection, model tables, provider health, job lease, private migration history and backend-only RLS verified.');
       } else {
         const [{ exists }] = await client.$queryRaw`SELECT to_regclass(format('%I.%I', current_schema(), '_prisma_migrations')) IS NOT NULL AS exists`;
         const rows = exists ? await client.$queryRaw`SELECT migration_name FROM "_prisma_migrations" WHERE migration_name = ${INITIAL_MIGRATION} AND finished_at IS NOT NULL AND rolled_back_at IS NULL` : [];
