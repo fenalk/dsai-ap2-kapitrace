@@ -31,6 +31,7 @@ Mantido conforme a [SPEC-FDE 005](SPEC-FDE/2026-11-19-governanca-specs.md). Ao m
 | SPEC-FDE 006 | [SPEC-FDE/2026-11-24-experiencia-frontend.md](SPEC-FDE/2026-11-24-experiencia-frontend.md) | implementada | #35 (#36–#42) | PR #43 (SPEC); F1: PR #44; F2: PR #45; F3: PR #46; F4: PR #47; F5: PR #48; F6: PR #49 | Pendente: validação manual (seção 8, "Manual"). Substitui o stub `2026-09-30-frontend-architecture.md`. Não altera os textos de login da 002/003 |
 | SPEC-FDE 007 | [SPEC-FDE/2026-11-24-limite-tentativas-login.md](SPEC-FDE/2026-11-24-limite-tentativas-login.md) | implementada | #19 | PRs #54/#55 (SPEC); código: PR #59 | D1–D3 aprovadas com a recomendação. Pendente: validação manual. Pré-requisito do deploy (#20). Não altera a tela: o texto do 429 é da 002 |
 | SPEC-FDE 008 | [SPEC-FDE/2026-11-24-seguranca-segredos-dependencias.md](SPEC-FDE/2026-11-24-seguranca-segredos-dependencias.md) | validada | #56 | PR #65 (SPEC); código: PR #66; CA6: PR de teste #68 | D1 (opção A), D2 e D3 aprovadas com a recomendação em 2026-11-29. Validada em 2026-11-30: CA6, CA8 e CA9 com evidência na #56. O `JWT_SECRET` do deploy fica para o #20. Pré-requisito do deploy (#20). Não reescreve o histórico |
+| SPEC-FDE 009 | [SPEC-FDE/2026-11-29-deploy-vercel-supabase.md](SPEC-FDE/2026-11-29-deploy-vercel-supabase.md) | aprovada | #20 | — | Vercel para backend e frontend, banco no Supabase atual. D1–D3 aprovadas com a recomendação (opção A) em 2026-11-29. Substitui o stub `2026-09-30-deployment-strategy.md`. Depende da 007 (validação manual) e da 008 |
 
 "upstream" é o repositório de origem `hug0mgs/dsai-ap1-kapitrace`. Os demais números são issues/PRs deste repositório.
 
@@ -53,7 +54,7 @@ Legenda: ✅ concluída · 🔶 em andamento ou com pendência · ⏳ SPEC exist
 | --- | --- | --- | --- | --- |
 | 1.1 | #17 **D1 da SPEC-FDE 001**: fonte `not_configured` conta como parcial? | ✅ | — | Decidida a opção B em 2026-11-24: `not_configured` não torna o resultado parcial, e o cache volta a durar 24 h com os dois provedores. |
 | 1.2 | #18 **SPEC-FDE 001**: validação manual com chaves reais | ✅ | 1.1 | Validada em 2026-11-27 com chaves reais: CA1–CA11 e CA13 OK, cotas adequadas. |
-| 1.3 | #20 **Deploy** (backend, frontend, Supabase, variáveis, CORS, verificação após subir) | ✏️ | 1.2, 1.4, 1.5 | Substitui o stub `2026-09-30-deployment-strategy.md`. Antes de escrever, definir onde hospedar. |
+| 1.3 | #20 **SPEC-FDE 009**: deploy (backend, frontend, Supabase, variáveis, CORS, verificação após subir) | ⏳ | 1.2, 1.4, 1.5 | Hospedagem decidida em 2026-11-29: Vercel para os dois, banco no Supabase atual. SPEC aprovada com D1–D3 na opção A: estado em memória por instância aceito, backend só em produção, banco atual mantido. Falta implementar e validar. |
 | 1.4 | #19 **SPEC-FDE 007**: limite de tentativas no login e tempo de resposta | 🔶 | — | Código pronto; falta a validação manual da SPEC. Pendência de segurança da 002. Obrigatório antes de um deploy público (1.3). Inclui a enumeração por tempo de resposta e o log sanitizado. |
 | 1.5 | #56 **SPEC-FDE 008**: histórico sem segredos (gitleaks) e dependências sem alerta crítico/alto | ✅ | — | Validada em 2026-11-30: 0 alertas no `npm audit`, job `security` obrigatório no CI, achado do gitleaks registrado sem reescrever o histórico, Dependabot e push protection ativados. Ao configurar o deploy (1.3), gerar um `JWT_SECRET` próprio. |
 
@@ -98,15 +99,15 @@ Os stubs que sobram (`backend-api-design`, `database-schema`, `domain-reputation
 
 ## Backlog (stubs sem requisitos)
 
-Arquivos criados no scaffolding de 2026-09-30, com status `backlog`: `auth-rbac`, `backend-api-design`, `database-schema`, `deployment-strategy`, `domain-reputation`, `email-reputation`, `external-apis-integration`, `hash-reputation`, `ip-reputation`, `threat-dashboard`, `visao-geral`, `watchlist-alerts` (todos `2026-09-30-<nome>.md`).
+Arquivos criados no scaffolding de 2026-09-30, com status `backlog`: `auth-rbac`, `backend-api-design`, `database-schema`, `domain-reputation`, `email-reputation`, `external-apis-integration`, `hash-reputation`, `ip-reputation`, `threat-dashboard`, `visao-geral`, `watchlist-alerts` (todos `2026-09-30-<nome>.md`).
 
-Já substituídos por SPEC nova: `frontend-architecture` → [SPEC-FDE 006](SPEC-FDE/2026-11-24-experiencia-frontend.md).
+Já substituídos por SPEC nova: `frontend-architecture` → [SPEC-FDE 006](SPEC-FDE/2026-11-24-experiencia-frontend.md); `deployment-strategy` → [SPEC-FDE 009](SPEC-FDE/2026-11-29-deploy-vercel-supabase.md).
 
 Para trabalhar num desses temas, escreva uma SPEC nova em `SPEC/SPEC-FDE/` (seção abaixo) e marque o stub como `substituída` apontando para ela. Não preencha o stub de 2026-09-30, porque a data do nome não corresponderia à da especificação.
 
 ## Como criar uma SPEC nova
 
-- **Local e nome:** `SPEC/SPEC-FDE/AAAA-MM-DD-<slug-em-kebab-case>.md`, com a data de criação da SPEC (a mesma do campo **Data** do cabeçalho). O ID sequencial `SPEC-FDE NNN` fica só no cabeçalho e no índice (próximo: `009`).
+- **Local e nome:** `SPEC/SPEC-FDE/AAAA-MM-DD-<slug-em-kebab-case>.md`, com a data de criação da SPEC (a mesma do campo **Data** do cabeçalho). O ID sequencial `SPEC-FDE NNN` fica só no cabeçalho e no índice (próximo: `010`).
 - **Ordem:** a SPEC é commitada (e, se possível, mesclada numa PR própria) antes do código que a implementa.
 - **Não renomeie SPECs existentes:** trailers `Spec:` já gravados no histórico apontam para os caminhos atuais. Exceção: em 2026-11-24, a pedido da responsável pelo repositório, as SPECs-FDE 001, 002, 003, 005 e 006 trocaram o prefixo `NNN-` pela data de criação. Trailers anteriores citam os nomes antigos (`SPEC/SPEC-FDE/001-…`, etc.); para seguir o histórico, use `git log --follow -- <caminho novo>`.
 
