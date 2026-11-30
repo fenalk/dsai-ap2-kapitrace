@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { api, type WatchlistItem } from '@/lib/api';
-import { countByFilter, filterWatchlist, lookupHref, restoreItem, watchlistFilters, watchlistTypeLabel, type WatchlistFilter } from '@/lib/watchlist';
+import { countByFilter, filterWatchlist, lookupHref, refreshSummary, restoreItem, watchlistFilters, watchlistTypeLabel, type WatchlistFilter } from '@/lib/watchlist';
 import RequireSession from '@/components/RequireSession';
 import Alert from '@/components/ui/Alert';
 import Badge from '@/components/ui/Badge';
@@ -21,6 +21,17 @@ function AddedAt({ iso }: { iso?: string }) {
   const date = iso ? new Date(iso) : null;
   if (!date || Number.isNaN(date.getTime())) return <span className="text-dim">—</span>;
   return <time dateTime={iso} title={date.toLocaleString('pt-BR')}>{dateFormat.format(date)}</time>;
+}
+
+/** Last scheduled refresh (SPEC-FDE 010, E7): result, optional detail and date. */
+function LastRefresh({ item }: { item: WatchlistItem }) {
+  const summary = refreshSummary(item);
+  const date = summary.checkedAt ? new Date(summary.checkedAt) : null;
+  return <div className="watchlist-refresh-cell" data-testid="watchlist-refresh" data-status={item.lastStatus ?? 'pending'}>
+    <Badge tone={summary.tone}>{summary.label}</Badge>
+    {summary.detail && <span className="text-dim">{summary.detail}</span>}
+    {date && <span className="text-dim">Reavaliado em <time dateTime={summary.checkedAt!} title={date.toLocaleString('pt-BR')}>{dateFormat.format(date)}</time></span>}
+  </div>;
 }
 
 function LoadingRows() {
@@ -150,7 +161,7 @@ function WatchlistContent() {
         : <Card className="watchlist-card">
           <table className="watchlist-table" data-testid="watchlist">
             <caption className="visually-hidden">Indicadores monitorados</caption>
-            <thead><tr><th scope="col">Tipo</th><th scope="col">Valor</th><th scope="col">Incluído em</th><th scope="col"><span className="visually-hidden">Ações</span></th></tr></thead>
+            <thead><tr><th scope="col">Tipo</th><th scope="col">Valor</th><th scope="col">Incluído em</th><th scope="col">Última reavaliação</th><th scope="col"><span className="visually-hidden">Ações</span></th></tr></thead>
             <tbody>
               {visible.map(item => {
                 const href = lookupHref(item);
@@ -159,6 +170,7 @@ function WatchlistContent() {
                     <td className="watchlist-type"><Badge tone="accent">{watchlistTypeLabel(item.itemType)}</Badge></td>
                     <td className="watchlist-value"><code>{item.itemValue}</code></td>
                     <td className="watchlist-date" data-label="Incluído em"><AddedAt iso={item.createdAt} /></td>
+                    <td className="watchlist-refresh" data-label="Última reavaliação"><LastRefresh item={item} /></td>
                     <td className="watchlist-actions">
                       {href
                         ? <ButtonLink href={href} variant="secondary" size="sm" aria-label={`Consultar ${item.itemValue}`} data-testid="watchlist-lookup"><Icon name="search" />Consultar</ButtonLink>

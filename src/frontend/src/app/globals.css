@@ -898,6 +898,7 @@ details.source-group > summary::marker { color: var(--text-dim); }
 .watchlist-actions { width: 1%; white-space: nowrap; text-align: right; }
 .watchlist-actions > * + * { margin-left: var(--space-2); }
 .watchlist-unavailable { font-size: var(--text-xs); }
+.watchlist-refresh-cell { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); font-size: var(--text-xs); }
 
 /* < 768 px: one card per item (F5.1); the same table, laid out as blocks. */
 @media (max-width: 767.98px) {
@@ -908,7 +909,7 @@ details.source-group > summary::marker { color: var(--text-dim); }
   .watchlist-table tr {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: 'type date' 'value value' 'actions actions';
+    grid-template-areas: 'type date' 'value value' 'refresh refresh' 'actions actions';
     gap: var(--space-2) var(--space-3);
     padding: var(--space-4);
     border: 1px solid var(--border);
@@ -920,6 +921,7 @@ details.source-group > summary::marker { color: var(--text-dim); }
   .watchlist-type { grid-area: type; }
   .watchlist-value { grid-area: value; }
   .watchlist-date { grid-area: date; justify-self: end; font-size: var(--text-xs); }
+  .watchlist-refresh { grid-area: refresh; }
   /* Two classes: must beat ".watchlist-table td { display: block }". */
   .watchlist-table .watchlist-actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: var(--space-2); text-align: left; }
   .watchlist-toolbar .type-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }

@@ -50,4 +50,8 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   }
   return data as T;
 }
-export interface WatchlistItem { id: string; itemValue: string; itemType: string; createdAt?: string }
+export interface WatchlistItem {
+  id: string; itemValue: string; itemType: string; createdAt?: string;
+  // Last scheduled refresh (SPEC-FDE 010, E7); null until the first one.
+  lastCheckedAt?: string | null; lastStatus?: string | null; lastThreatScore?: number | null; lastRiskLevel?: string | null;
+}
