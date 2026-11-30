@@ -3,6 +3,7 @@ export const INITIAL_MIGRATION = '20261006000100_initial_postgresql';
 export const SECURITY_MIGRATION = '20261006000200_backend_only_security';
 export const HISTORY_MIGRATION = '20261006000300_private_migration_history';
 export const WATCHLIST_REFRESH_MIGRATION = '20261130000100_watchlist_refresh';
+export const PROVIDER_HEALTH_MIGRATION = '20261130000100_provider_health';
 const text = ['text', false];
 const date = ['timestamp', false];
 const score = ['float8', false];
@@ -15,11 +16,12 @@ export const expectedTables = {
   HashCache: { hash: text, threatScore: score, data: text, updatedAt: date },
   EmailCache: { email: text, threatScore: score, data: text, updatedAt: date },
 };
-// Added by later migrations (SPEC-FDE 010). Kept apart from expectedTables: baseline adopts the
+// Added by later migrations (SPEC-FDE 010 and 011). Kept apart from expectedTables: baseline adopts the
 // initial SQL-Editor schema, which predates them; db:check (after deploy) requires both.
 export const laterColumns = {
   Watchlist: { lastCheckedAt: ['timestamp', true], lastStatus: ['text', true], lastThreatScore: ['float8', true], lastRiskLevel: ['text', true] },
   JobLease: { name: text, ownerId: text, leaseUntil: ['timestamptz', false] },
+  ProviderHealth: { provider: text, lastStatus: text, consecutiveFailures: ['int4', false], lastOkAt: ['timestamp', true], lastFailureAt: ['timestamp', true], updatedAt: date },
 };
 const checkedTables = new Set([...Object.keys(expectedTables), ...Object.keys(laterColumns)]);
 function columnIssues(columns, table, required) {
@@ -79,6 +81,8 @@ export async function inspectDatabase(client) {
     if (!foreignKeys.some(key => key.table_name === table && key.parent_table === 'User' && key.parent_schema === schema && key.columns.length === 1 && key.columns[0] === 'userId' && key.parent_columns.length === 1 && key.parent_columns[0] === 'id' && key.on_update === 'c' && key.on_delete === 'r')) issues.push(`${table}.userId: compatible foreign key required`);
   }
   const laterIssues = Object.entries(laterColumns).flatMap(([table, required]) => columnIssues(columns, table, required));
-  if (!indexes.some(index => index.table_name === 'JobLease' && index.primary_key && index.columns.length === 1 && index.columns[0] === 'name')) laterIssues.push('JobLease: primary key missing');
+  for (const [table, key] of [['JobLease', 'name'], ['ProviderHealth', 'provider']]) {
+    if (!indexes.some(index => index.table_name === table && index.primary_key && index.columns.length === 1 && index.columns[0] === key)) laterIssues.push(`${table}: primary key missing`);
+  }
   return { issues, laterIssues, tables: tables.filter(table => checkedTables.has(table.table_name)), migrationHistory: tables.find(table=>table.table_name==='_prisma_migrations') };
 }
