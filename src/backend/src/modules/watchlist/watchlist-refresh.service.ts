@@ -5,7 +5,7 @@ import prisma from '../../shared/prisma';
 import { setting, watchlistRefreshLimits } from '../../shared/config';
 import { providerWaitMs, SourceResult } from '../intelligence/intelligence.service';
 import { lookup, LookupUnavailable } from '../lookup/lookup.service';
-import { COLLECTED_STATUSES, RefreshStatus, select_refresh_batch } from './watchlist-refresh';
+import { COLLECTED_STATUSES, RefreshStatus, refresh_indicator, select_refresh_batch } from './watchlist-refresh';
 
 const LEASE = 'watchlist-refresh';
 const DAY_MS = 86400000;
@@ -34,13 +34,21 @@ async function releaseLease(owner: string): Promise<void> {
   await prisma.$executeRaw`UPDATE "JobLease" SET "leaseUntil" = now() WHERE "name" = ${LEASE} AND "ownerId" = ${owner}`;
 }
 
-/** Distinct indicators with a real lookup in the last 24 h, counted in the database so it holds across instances. */
+/**
+ * Distinct indicators with a real lookup in the last 24 h, read from the database so it holds across instances.
+ * Keyed like the batch (refresh_indicator): two spellings of one indicator were one lookup and count once.
+ */
 async function usedBudget(now: number): Promise<number> {
   const rows = await prisma.watchlist.findMany({
     where: { lastCheckedAt: { gt: new Date(now - DAY_MS) }, lastStatus: { in: [...COLLECTED_STATUSES] } },
     select: { itemType: true, itemValue: true },
   });
-  return new Set(rows.map(row => `${row.itemType}:${row.itemValue.trim().toLowerCase()}`)).size;
+  const keys = new Set<string>();
+  for (const row of rows) {
+    const indicator = refresh_indicator(row.itemType, row.itemValue);
+    if (indicator !== null) keys.add(`${row.itemType}:${indicator}`);
+  }
+  return keys.size;
 }
 
 const rateLimited = (sources: SourceResult[]): boolean => sources.some(source => source.status === 'rate_limited');
@@ -72,6 +80,7 @@ export async function refreshWatchlist(): Promise<RefreshSummary> {
       if (Date.now() - started + wait + lookupDeadline > limits.deadlineMs) { summary.stoppedBy = 'deadline'; break; }
       if (wait > 0) await delay(wait);
       let sources: SourceResult[] = [];
+      let stage: 'lookup' | 'storage' = 'lookup';
       try {
         let status: RefreshStatus;
         let score: { lastThreatScore: number | null; lastRiskLevel: string | null } | undefined;
@@ -86,12 +95,13 @@ export async function refreshWatchlist(): Promise<RefreshSummary> {
           sources = error.sources;
           status = 'unavailable';
         }
+        stage = 'storage';
         await prisma.watchlist.updateMany({ where: { id: { in: group.itemIds } }, data: { lastCheckedAt: new Date(), lastStatus: status, ...score } });
         summary.checked++;
         remaining = Math.max(0, remaining - 1);
       } catch (error) {
         // Category only: never the indicator, a URL or the raw error (SPEC-FDE 007 pattern).
-        console.error(`watchlist.refresh failed: ${error instanceof Error ? error.name : 'unknown'}`);
+        console.error(`watchlist.refresh ${stage} failed: ${error instanceof Error ? error.name : 'unknown'}`);
         summary.skipped++;
       }
       if (rateLimited(sources)) { summary.stoppedBy = 'rate_limited'; break; }

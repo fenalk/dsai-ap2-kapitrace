@@ -30,17 +30,23 @@ export interface RefreshLimits { intervalMs: number; batchSize: number; remainin
 
 const lookupTypes = new Set<string>(['ip', 'domain', 'hash']);
 
+/**
+ * Normalized indicator of an item, or null when it cannot be looked up (email, private IP, invalid value).
+ * The same key groups the batch and counts the daily budget, so different spellings are one indicator in both.
+ */
+export function refresh_indicator(itemType: string, itemValue: string): string | null {
+  if (!lookupTypes.has(itemType)) return null;
+  try { return normalizeIndicator(itemType, itemValue); } catch { return null; }
+}
+
 export function select_refresh_batch(items: readonly RefreshCandidate[], now: number, limits: RefreshLimits): RefreshPlan {
   const unsupported: string[] = [];
   const invalid: string[] = [];
   const groups = new Map<string, RefreshGroup & { oldestCheck: number; oldestCreated: number }>();
   for (const item of items) {
     if (item.itemType === 'email') { if (item.lastStatus !== 'unsupported') unsupported.push(item.id); continue; }
-    let indicator: string;
-    try {
-      if (!lookupTypes.has(item.itemType)) throw new Error('unsupported type');
-      indicator = normalizeIndicator(item.itemType, item.itemValue);
-    } catch {
+    const indicator = refresh_indicator(item.itemType, item.itemValue);
+    if (indicator === null) {
       if (item.lastStatus !== 'invalid') invalid.push(item.id);
       continue;
     }

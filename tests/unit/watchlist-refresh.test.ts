@@ -1,7 +1,7 @@
 // SPEC-FDE 010 — batch selection (E3) and job settings (E6).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { select_refresh_batch, type RefreshCandidate } from '../../src/backend/src/modules/watchlist/watchlist-refresh';
+import { refresh_indicator, select_refresh_batch, type RefreshCandidate } from '../../src/backend/src/modules/watchlist/watchlist-refresh';
 import { watchlistRefreshLimits, watchlistRefreshSecret } from '../../src/backend/src/shared/config';
 
 const NOW = Date.parse('2026-11-30T12:00:00Z');
@@ -22,6 +22,20 @@ function withEnv(values: Record<string, string | undefined>, run: () => void): v
     for (const [name, value] of Object.entries(original)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
   }
 }
+
+describe('refresh_indicator (E3)', () => {
+  it('normalizes like the lookup, so the batch and the budget share one key', () => {
+    assert.equal(refresh_indicator('ip', '2001:4860:4860:0:0:0:0:8888'), '2001:4860:4860::8888');
+    assert.equal(refresh_indicator('domain', ' Example.COM. '), 'example.com');
+    assert.equal(refresh_indicator('hash', 'E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855'), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+  });
+  it('is null for email, unknown types and values the lookup refuses', () => {
+    assert.equal(refresh_indicator('email', 'someone@example.com'), null);
+    assert.equal(refresh_indicator('url', 'https://example.com'), null);
+    assert.equal(refresh_indicator('ip', '10.0.0.1'), null);
+    assert.equal(refresh_indicator('domain', 'not a domain'), null);
+  });
+});
 
 describe('select_refresh_batch (E3, CA2)', () => {
   it('groups the same normalized indicator across users into one lookup', () => {

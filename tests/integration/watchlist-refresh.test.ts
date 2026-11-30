@@ -86,6 +86,18 @@ describe('Scheduled watchlist refresh (SPEC-FDE 010)', () => {
     assert.equal(calls.length, 2);
   });
 
+  it('CA7: the daily budget counts two spellings of one indicator once', async () => {
+    await add(userA, 'ip', '2001:4860:4860:0:0:0:0:8888');
+    await add(userB, 'ip', '2001:4860:4860::8888');
+    const name = domain();
+    await add(userA, 'domain', name);
+    await add(userB, 'domain', `${name}.`);
+    assert.deepEqual(await run(), { checked: 2, unsupported: 0, invalid: 0, skipped: 0, remainingBudget: 98, stoppedBy: 'done' });
+    assert.equal(calls.length, 2);
+    // Recomputed from the database: still two indicators, not four rows.
+    assert.equal((await run()).remainingBudget, 98);
+  });
+
   it('CA2: email and private IP are marked without a provider call or budget', async () => {
     const email = await add(userA, 'email', 'someone@example.com');
     const privateIp = await add(userA, 'ip', '10.0.0.1');
