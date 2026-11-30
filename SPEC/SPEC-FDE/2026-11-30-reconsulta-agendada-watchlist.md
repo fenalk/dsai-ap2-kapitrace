@@ -3,7 +3,7 @@
 - **ID:** SPEC-FDE 010
 - **Prioridade:** P1
 - **Data:** 2026-11-30
-- **Status:** aprovada em 2026-11-30 pela responsável pelo repositório, com as recomendações de D1–D3 (opção A nas três). SPEC: PR #80
+- **Status:** implementada em 2026-11-30 (SPEC: PR #80; código: PR #82, com a correção do orçamento apontada pela revisão automatizada no commit `d28dcfc`). Aprovada em 2026-11-30 pela responsável pelo repositório, com as recomendações de D1–D3 (opção A nas três). Pendente para `validada`: CA12 (manual, em produção: migration no Supabase, `WATCHLIST_REFRESH_SECRET` na Vercel e no GitHub, variável `KAPITRACE_API_URL`, duas execuções do workflow com evidência na issue #23)
 - **Agente:** Claude Code (Claude Opus 5.5)
 - **Origem:** issue #23 (item 3.2 da ordem de implementação), derivada do diagnóstico em #1
 - **SPECs relacionadas:** [SPEC-FDE 001](2026-11-18-consulta-indicadores-seguranca.md) (cache, stale, `partial`, prazos do lookup), [SPEC-2026-10-06-real-api](../2026-10-06-real-api-integration.md) (provedores, intervalos e cooldown), [SPEC-FDE 006](2026-11-24-experiencia-frontend.md) (tela da watchlist, F5), [SPEC-FDE 009](2026-11-29-deploy-vercel-supabase.md) (Vercel, estado por instância na D1, variáveis só em Production na D2)
