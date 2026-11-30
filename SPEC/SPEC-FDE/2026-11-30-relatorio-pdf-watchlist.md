@@ -3,7 +3,7 @@
 - **ID:** SPEC-FDE 012
 - **Prioridade:** P2
 - **Data:** 2026-11-30
-- **Status:** proposta
+- **Status:** aprovada em 2026-11-30 pela responsável pelo repositório, com as recomendações de D1 e D2 (opção A nas duas): PDF gerado no navegador e reavaliação usada quando não há cache
 - **Agente:** Claude Code (Claude Opus 5.5)
 - **Origem:** issue #86 (item 3.5 da ordem de implementação), pedido da responsável pelo repositório
 - **SPECs relacionadas:** [SPEC-FDE 010](2026-11-30-reconsulta-agendada-watchlist.md) (resultado da reavaliação gravado em cada item), [SPEC-FDE 001](2026-11-18-consulta-indicadores-seguranca.md) (cache, `stale`, `partial`, score `null` sem métrica), [SPEC-FDE 006](2026-11-24-experiencia-frontend.md) (tela da watchlist, F5, e componentes visuais), [SPEC-FDE 011](2026-11-30-monitoramento-limpeza-cache.md) (limpeza do cache vencido, que preserva a janela de 48 h)
@@ -119,7 +119,9 @@ Na opção B, E4 troca a página de impressão por um botão que baixa o PDF de 
 - Relatório de outros usuários ou de toda a organização (depende de RBAC, #30).
 - Comparar com avaliações anteriores ou destacar mudanças de risco (#24).
 
-## 5. Decisões pendentes
+## 5. Decisões
+
+Aprovadas em 2026-11-30: **D1 = A** e **D2 = A**.
 
 ### D1 — Onde o PDF é gerado
 
