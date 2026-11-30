@@ -3,7 +3,7 @@
 - **ID:** SPEC-FDE 009
 - **Prioridade:** P0
 - **Data:** 2026-11-29
-- **Status:** implementada (SPEC: PR #71; código: PR #72). Aprovada em 2026-11-29 pela responsável pelo repositório, com as recomendações de D1–D3 (opção A nas três). Pendente: criar os projetos na Vercel, aplicar as migrations no Supabase e a validação manual (CA5–CA11)
+- **Status:** validada em 2026-11-30 (SPEC: PR #71; código: PR #72; correções do deploy: PRs #73, #74 e #75). Aprovada em 2026-11-29 pela responsável pelo repositório, com as recomendações de D1–D3 (opção A nas três). Evidências na issue #20. Em 2026-11-30 a função foi movida para `pdx1` (Portland, perto do Supabase em us-west-2; E2) e as contas de teste foram removidas
 - **Agente:** Claude Code (Claude Opus 5.5)
 - **Origem:** issue #20 (item 1.3 da ordem de implementação). Decisão de hospedagem tomada pela responsável em 2026-11-29: Vercel para o backend e para o frontend, banco no projeto Supabase atual
 - **SPECs relacionadas:** [SPEC-2026-10-06-supabase](../2026-10-06-supabase-postgresql-migration.md) (conexões, RLS, `db:deploy`), [SPEC-2026-10-06-auth](../2026-10-06-auth-and-middleware-reactivation.md) (JWT), [SPEC-FDE 001](2026-11-18-consulta-indicadores-seguranca.md) (prazos do lookup), [SPEC-FDE 007](2026-11-24-limite-tentativas-login.md) (limite de login por IP), [SPEC-FDE 008](2026-11-24-seguranca-segredos-dependencias.md) (`JWT_SECRET` do deploy)
@@ -135,9 +135,9 @@ A Vercel cria um deploy de preview para cada branch e PR.
 
 ### D3 — O banco atual vira o de produção
 
-**Decidida em 2026-11-29: opção A.**
+**Decidida em 2026-11-29: opção A. Premissa corrigida em 2026-11-30:** ao configurar o deploy, verificou-se que o `.env` local apontava para um PostgreSQL local, não para um Supabase. O deploy usa um projeto Supabase novo, só de produção, e o desenvolvimento local continua no PostgreSQL local. Os ambientes já ficam separados, o risco descrito abaixo não se aplica, e o item "Novo projeto Supabase" de "Fora do escopo" deixou de valer. As migrations foram aplicadas exportando `DATABASE_URL` e `DIRECT_URL` só no shell: `process.loadEnvFile` não sobrescreve variáveis já definidas, então o `.env` local não muda.
 
-O Supabase atual guarda contas e caches criados durante o desenvolvimento, e o `.env` local aponta para ele.
+O texto original, mantido como registro: o Supabase atual guarda contas e caches criados durante o desenvolvimento, e o `.env` local aponta para ele.
 
 - **A (recomendada):** manter os dados e o uso local por enquanto, e registrar o risco no README. Contas de teste conhecidas são removidas antes de divulgar o link. Separar os ambientes fica para o #27 (docker-compose).
 - **B:** depois do deploy, o `.env` local deixa de apontar para o Supabase. Exige um PostgreSQL local para desenvolver, que hoje só existe na suíte de testes.
