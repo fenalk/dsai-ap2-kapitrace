@@ -2,7 +2,7 @@
 
 > **Por que este repositório?** Escolhi o KapiTrace para aprofundar meus conhecimentos em cibersegurança, aprendendo na prática a coletar, normalizar e avaliar evidências de ameaças por meio de fontes reais de reputação de IPs, domínios e hashes.
 
-🔗 **Link**: https://dsai-ap1-kapitrace.vercel.app/
+🔗 **Link**: ainda não publicado. O deploy na Vercel segue a [SPEC-FDE 009](SPEC/SPEC-FDE/2026-11-29-deploy-vercel-supabase.md); o endereço `dsai-ap1-kapitrace.vercel.app` é do projeto original (AP1).
 
 > Plataforma de inteligência de ameaças e verificação de reputação de IPs, domínios e hashes. A integração de emails ainda não está disponível.
 > Consulta **7 serviços externos**, conforme as chaves e o plano configurados, para produzir um **score de reputação unificado**. Sem evidência disponível, informa dados insuficientes; não fabrica reputação.
@@ -75,8 +75,11 @@ dsai-ap1-KapiTrace/
 │   │       └── lib/                 # Regras puras testáveis + sessão/API em memória
 │   │
 │   └── backend/                 # Express.js API
+│       ├── api/index.ts         # Entrada da função na Vercel (exporta o app)
+│       ├── vercel.json          # Rewrite para a função, duração máxima, só produção
 │       ├── src/
-│       │   ├── server.ts
+│       │   ├── server.ts        # Entrada local (npm run dev / start)
+│       │   ├── load-app.ts      # .env opcional → validação → import do app
 │       │   ├── middleware/auth.ts
 │       │   ├── modules/
 │       │   │   ├── auth/            # Register + Login (JWT)
@@ -201,6 +204,39 @@ Dados do SQLite **não são copiados automaticamente**. O arquivo antigo pode se
 
 Documentação: [Prisma no Supabase](https://supabase.com/docs/guides/database/prisma), [Transaction Pooler e prepared statements](https://supabase.com/docs/guides/troubleshooting/disabling-prepared-statements-qL8lEL).
 
+### Deploy na Vercel
+
+Especificação: [SPEC-FDE 009](SPEC/SPEC-FDE/2026-11-29-deploy-vercel-supabase.md). Backend e frontend ficam em **dois projetos** na Vercel, ligados a este repositório, com o banco no projeto Supabase atual.
+
+**Como o backend roda:** `src/backend/vercel.json` reescreve todo caminho para a função `api/index.ts`, que chama `loadApp()` e exporta o app do Express. `loadApp()` é a mesma entrada de `server.ts`: carrega `.env` se existir (na Vercel não existe), valida a configuração e só depois importa o app, porque o Prisma inicializa no import. A função tem até 30 s, mais que o prazo do lookup (`LOOKUP_DEADLINE_MS`, 10 s). O `ignoreCommand` só deixa o backend publicar em produção: branches e PRs não geram preview do backend. O `postinstall` roda `prisma generate` no build; o build **nunca** aplica migrations.
+
+**Variáveis do backend** (escopo **Production**):
+
+| Variável | Valor |
+| --- | --- |
+| `DATABASE_URL` | Transaction Pooler (6543) com `pgbouncer=true&sslmode=require`; recomendado `&connection_limit=1` em funções |
+| `DIRECT_URL` | Session Pooler (5432) ou conexão direta, com `sslmode=require` |
+| `JWT_SECRET` | novo, aleatório, com 32 caracteres ou mais (ex.: `openssl rand -hex 32`), diferente do local |
+| `ABUSEIPDB_API_KEY`, `VIRUSTOTAL_API_KEY` | chaves reais; as demais vazias ficam `not_configured` |
+| `TRUST_PROXY` | `1`: os limites de login e de lookup usam o IP do cliente informado pela Vercel |
+| `CORS_ORIGINS` | URL de produção do frontend, sem barra final (`https://<frontend>.vercel.app`); várias separadas por vírgula |
+
+Sem `TRUST_PROXY`, `X-Forwarded-For` é ignorado. Sem `CORS_ORIGINS`, qualquer origem é aceita, como no desenvolvimento local. Com a lista definida, uma origem fora dela não recebe nenhum cabeçalho CORS. Valores inválidos impedem o backend de subir, sem imprimir o valor.
+
+**Variável do frontend:** só `NEXT_PUBLIC_API_BASE_URL`, com a URL do backend. Ela é embutida no build: mudar o valor exige publicar o frontend de novo. As previews do frontend continuam, mas não alcançam a API porque o CORS só aceita a origem de produção.
+
+**Passo a passo:**
+
+1. Na Vercel, criar o projeto do backend com Root Directory `src/backend` e o do frontend com `src/frontend` (framework Next.js). Branch de produção: `main`. Na aba Functions do backend, escolher a região mais próxima da do projeto Supabase.
+2. Cadastrar as variáveis acima.
+3. Na sua máquina, com `src/backend/.env` apontando para o Supabase: `npm run db:validate`, `npm run db:deploy` e `npm run db:check` em `src/backend`.
+4. Publicar o backend e conferir `curl -i https://<backend>.vercel.app/health`.
+5. Publicar o frontend; depois preencher `CORS_ORIGINS` no backend com a URL do frontend e publicar o backend de novo.
+6. Verificar pelo navegador: cadastro, login, consulta de um IP público (primeiro `api`, depois `cache`) e watchlist. Conferir o limite de login vindo de duas redes diferentes.
+7. Remover as contas de teste e atualizar o link no topo deste README.
+
+**Limites conhecidos** (decisões D1–D3 da SPEC): os limites de login e de lookup, o single-flight e o intervalo mínimo por provedor ficam em memória **por instância** da função. Com várias instâncias ativas, o limite efetivo é multiplicado. O banco do deploy é o mesmo Supabase usado no desenvolvimento local; separar os ambientes fica para o docker-compose (#27).
+
 ### Score e cache real
 
 `GET /api/lookup/{ip|domain|hash}/{indicador}` exige `Authorization: Bearer <token>` e aceita IPv4/IPv6 públicos, MD5/SHA-1/SHA-256 e domínios normalizados. Sem token válido, retorna 401 antes de validação, cache ou chamadas externas. Com autenticação válida, tipos não suportados e entradas inválidas retornam 400 antes de consultar fornecedores. O ThreatScore mantém pesos 35/40/15/10 e renormaliza apenas métricas disponíveis; cobertura de evidência acompanha a análise. Sem métrica válida, o score é nulo, nunca zero por indisponibilidade.
@@ -213,7 +249,7 @@ Cadastro/login reais ficam em `/login`; busca em `/lookup`; inclusão, listagem 
 
 O formulário envia `POST /api/auth/login` com JSON `{ "email": "<email da conta>", "password": "<senha da conta>" }`. Resposta 200: `{ "token": "<JWT>", "user": { "id": "<uuid>", "email": "<email>", "name": "<nome ou null>", "role": "analyst|viewer|admin" } }`. Corpo inválido retorna 400; credenciais incorretas/conta inexistente retornam 401 com a mesma mensagem; falhas operacionais retornam 500. Login e refresh enviam `Cache-Control: no-store`. Conta inexistente e senha errada levam tempo equivalente (o backend compara a senha com um hash fictício de mesmo custo), para não revelar por tempo de resposta se um email está cadastrado.
 
-Limite de tentativas ([SPEC-FDE 007](SPEC/SPEC-FDE/2026-11-24-limite-tentativas-login.md)): só respostas 401 contam. Depois de 5 falhas do mesmo IP para o mesmo email, ou 20 falhas do mesmo IP no total, dentro de 15 min, o login responde 429 `{"error":"Too many login attempts"}` com `Retry-After`, sem consultar o banco, mesmo com a senha certa. Um login bem-sucedido zera o contador daquele email. Configurável por `LOGIN_MAX_FAILURES_PER_ACCOUNT`, `LOGIN_MAX_FAILURES_PER_IP` e `LOGIN_WINDOW_SECONDS`. O estado é por processo, como o limite do lookup; atrás de proxy, o deploy precisa configurar `trust proxy`, senão todos os usuários dividem o mesmo IP. Erros inesperados de auth são registrados só com a rota e a categoria do erro.
+Limite de tentativas ([SPEC-FDE 007](SPEC/SPEC-FDE/2026-11-24-limite-tentativas-login.md)): só respostas 401 contam. Depois de 5 falhas do mesmo IP para o mesmo email, ou 20 falhas do mesmo IP no total, dentro de 15 min, o login responde 429 `{"error":"Too many login attempts"}` com `Retry-After`, sem consultar o banco, mesmo com a senha certa. Um login bem-sucedido zera o contador daquele email. Configurável por `LOGIN_MAX_FAILURES_PER_ACCOUNT`, `LOGIN_MAX_FAILURES_PER_IP` e `LOGIN_WINDOW_SECONDS`. O estado é por processo, como o limite do lookup. Atrás de proxy, `TRUST_PROXY` precisa indicar os saltos confiáveis (`1` na Vercel), senão todos os usuários dividem o mesmo IP; sem a variável, `X-Forwarded-For` é ignorado. Erros inesperados de auth são registrados só com a rota e a categoria do erro.
 
 Sucesso guarda a sessão em memória e redireciona para o destino `next` (somente caminho interno) ou para `/lookup`. Erros são exibidos no formulário em português, escolhidos pelo tipo de falha e nunca pelo texto do servidor ([SPEC-FDE 002](SPEC/SPEC-FDE/2026-11-18-melhoria-mensagem-erro-login.md)): email ou senha vazios e email em formato inválido aparecem junto ao campo, sem enviar nada; 401 mostra "Email ou senha incorretos…" (igual para conta inexistente), limpa a senha e devolve o foco a ela; 429 diz quanto aguardar; falha de rede e falha inesperada (5xx, resposta inválida) têm mensagens próprias. A submissão fica desabilitada enquanto aguarda. No cadastro ([SPEC-FDE 003](SPEC/SPEC-FDE/2026-11-18-melhoria-preenchimento-cadastro.md)), Nome é opcional e Email/Senha são obrigatórios (marcados com `*`); a regra "Mínimo de 8 caracteres." aparece sob a senha e indica, com ícone e texto, quando é atendida. Os campos são validados ao sair deles e no envio, sem enviar nada com erro, e param nos limites do backend (nome 100, email 254, senha 1024 caracteres), que também recusa valores maiores com 400. Erros do servidor viram textos fixos em português. Se a conta é criada mas o login automático falha, a tela avisa, passa para "Entrar" com o email preenchido e não tenta criar a conta de novo. Lookup e watchlist redirecionam ao login quando não há sessão. Tokens do armazenamento legado são removidos ao entrar/sair.
 
