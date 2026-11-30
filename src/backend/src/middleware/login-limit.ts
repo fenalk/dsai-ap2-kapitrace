@@ -25,7 +25,7 @@ export function limitLogin(req: Request, res: Response, next: NextFunction): voi
   const now = Date.now();
   for (const [key, value] of windows) if (now - value.starts >= windowMs) windows.delete(key);
 
-  // Does not trust unconfigured proxy headers; deploy behind a proxy must set `trust proxy`.
+  // req.ip ignores X-Forwarded-For unless TRUST_PROXY is set (SPEC-FDE 009, E3); on Vercel it must be 1.
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 254) : '';
   const keys: { key: string; max: number }[] = [{ key: `ip:${ip}`, max: perIp }];

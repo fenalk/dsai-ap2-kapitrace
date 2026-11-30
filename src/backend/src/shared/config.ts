@@ -18,8 +18,30 @@ export const PROVIDER_KEYS = { ABUSEIPDB: 'ABUSEIPDB_API_KEY', VIRUSTOTAL: 'VIRU
 export function configuredProviders(): string[] {
   return Object.entries(PROVIDER_KEYS).filter(([, key]) => Boolean(process.env[key]?.trim())).map(([name]) => name);
 }
+/** Proxy hops trusted for req.ip (SPEC-FDE 009, E3). Empty = forwarded headers are ignored. */
+export function trustProxy(): number | false {
+  const raw = process.env.TRUST_PROXY?.trim();
+  if (!raw) return false;
+  if (!/^[1-3]$/.test(raw)) throw new Error('Invalid configuration: TRUST_PROXY');
+  return Number(raw);
+}
+/** Exact browser origins allowed by CORS (SPEC-FDE 009, E4). Empty = any origin (local development and tests). */
+export function corsOrigins(): string[] | undefined {
+  const raw = process.env.CORS_ORIGINS?.trim();
+  if (!raw) return undefined;
+  return raw.split(',').map(item => {
+    const value = item.trim();
+    let url: URL | undefined;
+    try { url = new URL(value); } catch { /* reported below without the value */ }
+    // origin drops path, query, fragment, credentials and trailing slash: any of them makes the item invalid.
+    if (!url || !['http:', 'https:'].includes(url.protocol) || url.origin !== value) throw new Error('Invalid configuration: CORS_ORIGINS');
+    return value;
+  });
+}
 export function validateConfig(): void {
   jwtSecret();
+  trustProxy();
+  corsOrigins();
   databaseUrl();
   if (process.env.DIRECT_URL) databaseUrl('DIRECT_URL');
   setting('PORT', 4000, 1, 65535);
