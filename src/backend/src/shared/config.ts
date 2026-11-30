@@ -38,12 +38,30 @@ export function corsOrigins(): string[] | undefined {
     return value;
   });
 }
+/** Secret of the scheduled watchlist refresh (SPEC-FDE 010, E5). Empty = job disabled (route answers 404). */
+export function watchlistRefreshSecret(): string | undefined {
+  const secret = process.env.WATCHLIST_REFRESH_SECRET;
+  if (!secret) return undefined;
+  if (secret.length < 32) throw new Error('Invalid configuration: WATCHLIST_REFRESH_SECRET');
+  return secret;
+}
+/** Limits of the watchlist refresh job (SPEC-FDE 010, E6). */
+export function watchlistRefreshLimits() {
+  return {
+    intervalMs: setting('WATCHLIST_REFRESH_INTERVAL_SECONDS', 86400, 3600, 604800) * 1000,
+    batchSize: setting('WATCHLIST_REFRESH_BATCH_SIZE', 2, 1, 50),
+    dailyLimit: setting('WATCHLIST_REFRESH_DAILY_LIMIT', 100, 1, 5000),
+    deadlineMs: setting('WATCHLIST_REFRESH_DEADLINE_MS', 27000, 1000, 290000),
+  };
+}
 export function validateConfig(): void {
   jwtSecret();
   trustProxy();
   corsOrigins();
   databaseUrl();
   if (process.env.DIRECT_URL) databaseUrl('DIRECT_URL');
+  watchlistRefreshSecret();
+  watchlistRefreshLimits();
   setting('PORT', 4000, 1, 65535);
   setting('EXTERNAL_API_TIMEOUT_MS', 5000, 1, 60000);
   setting('LOOKUP_DEADLINE_MS', 10000, 1, 120000);

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { countByFilter, filterWatchlist, lookupHref, restoreItem, watchlistTypeLabel } from '../../src/frontend/src/lib/watchlist';
+import { countByFilter, filterWatchlist, lookupHref, refreshSummary, restoreItem, watchlistTypeLabel } from '../../src/frontend/src/lib/watchlist';
 import type { WatchlistItem } from '../../src/frontend/src/lib/api';
 
 const sha256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
@@ -58,5 +58,41 @@ describe('restoreItem (F5.4)', () => {
   });
   it('does not duplicate an item that is already there', () => {
     assert.deepEqual(ids(restoreItem(items, items[0], 3)), ['1', '2', '3', '4', '5']);
+  });
+});
+
+// SPEC-FDE 010 E7 / CA11: last scheduled refresh, never "0" without a metric.
+describe('refreshSummary (SPEC-FDE 010, E7)', () => {
+  const at = '2026-11-30T12:00:00.000Z';
+  it('never refreshed', () => {
+    assert.deepEqual(refreshSummary({}), { label: 'Ainda não reavaliado', tone: 'neutral', detail: null, checkedAt: null });
+    assert.deepEqual(refreshSummary({ lastStatus: null, lastCheckedAt: null }), refreshSummary({}));
+  });
+  it('assessed shows the band and rounded score', () => {
+    assert.deepEqual(refreshSummary({ lastStatus: 'assessed', lastCheckedAt: at, lastThreatScore: 84.6, lastRiskLevel: 'HIGH' }), { label: 'Alto · 85', tone: 'risk-high', detail: null, checkedAt: at });
+    assert.equal(refreshSummary({ lastStatus: 'assessed', lastCheckedAt: at, lastThreatScore: 0, lastRiskLevel: 'LOW' }).label, 'Baixo · 0', 'a real 0 score is shown');
+  });
+  it('without a metric says "Dados insuficientes", never 0', () => {
+    for (const item of [
+      { lastStatus: 'insufficient_data', lastCheckedAt: at, lastThreatScore: null, lastRiskLevel: null },
+      { lastStatus: 'assessed', lastCheckedAt: at, lastThreatScore: null, lastRiskLevel: 'HIGH' },
+      { lastStatus: 'stale', lastCheckedAt: at, lastThreatScore: 50, lastRiskLevel: 'UNKNOWN' },
+    ]) {
+      const summary = refreshSummary(item);
+      assert.equal(summary.label, 'Dados insuficientes');
+      assert.doesNotMatch(summary.label, /\b0\b/);
+    }
+  });
+  it('stale and unavailable keep the last valid result as detail', () => {
+    assert.deepEqual(refreshSummary({ lastStatus: 'stale', lastCheckedAt: at, lastThreatScore: 40, lastRiskLevel: 'SUSPICIOUS' }), { label: 'Suspeito · 40', tone: 'risk-suspicious', detail: 'Fontes indisponíveis: resultado anterior, do cache.', checkedAt: at });
+    assert.deepEqual(refreshSummary({ lastStatus: 'unavailable', lastCheckedAt: at, lastThreatScore: 90, lastRiskLevel: 'CRITICAL' }), { label: 'Fontes indisponíveis na última reavaliação', tone: 'warning', detail: 'Último resultado: Crítico · 90', checkedAt: at });
+    assert.equal(refreshSummary({ lastStatus: 'unavailable', lastCheckedAt: at, lastThreatScore: null }).detail, null);
+  });
+  it('email and rejected values have their own text and no date', () => {
+    assert.deepEqual(refreshSummary({ lastStatus: 'unsupported', lastCheckedAt: at }), { label: 'Email: integração ainda indisponível', tone: 'neutral', detail: null, checkedAt: null });
+    assert.deepEqual(refreshSummary({ lastStatus: 'invalid', lastCheckedAt: at }), { label: 'Indicador não pode ser consultado', tone: 'warning', detail: null, checkedAt: null });
+  });
+  it('ignores an invalid date', () => {
+    assert.equal(refreshSummary({ lastStatus: 'insufficient_data', lastCheckedAt: 'not-a-date' }).checkedAt, null);
   });
 });

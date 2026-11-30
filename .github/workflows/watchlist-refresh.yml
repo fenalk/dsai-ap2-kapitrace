@@ -1,0 +1,34 @@
+# Gatilho da reconsulta agendada da watchlist (SPEC/SPEC-FDE/2026-11-30-reconsulta-agendada-watchlist.md, D1 opção A).
+# Não faz checkout nem executa código do repositório: só chama o endpoint interno do backend publicado.
+# O repositório é público e este log também: a resposta do endpoint traz só contagens, e o curl não usa -v.
+name: Reconsulta da watchlist
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: watchlist-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Reavaliar um lote
+        env:
+          API_URL: ${{ vars.KAPITRACE_API_URL }}
+          REFRESH_SECRET: ${{ secrets.WATCHLIST_REFRESH_SECRET }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$REFRESH_SECRET" ]; then
+            echo "::notice::Reconsulta desligada: configure a variável KAPITRACE_API_URL e o secret WATCHLIST_REFRESH_SECRET."
+            exit 0
+          fi
+          curl --silent --show-error --fail-with-body --max-time 60 -X POST \
+            -H "Authorization: Bearer ${REFRESH_SECRET}" \
+            "${API_URL%/}/api/internal/watchlist/refresh"
+          echo

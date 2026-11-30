@@ -289,6 +289,9 @@ it('browser: login errors, memory JWT, protected lookup/cache, watchlist, 401, r
     const watchItems = () => evaluate(`[...document.querySelectorAll('[data-testid="watchlist-item"]')].map(row => row.querySelector('code').textContent)`);
     await until(async () => (await watchItems())?.includes('8.8.8.8'));
     assert.ok(await evaluate(`Boolean(document.querySelector('[data-testid="watchlist-item"] time[datetime]'))`), 'F5.1: inclusion date');
+    // SPEC-FDE 010 E7: a new item shows that the scheduled refresh has not run yet.
+    assert.equal(await evaluate(`document.querySelector('[data-testid="watchlist-refresh"]').dataset.status`), 'pending');
+    assert.ok(await evaluate(`document.querySelector('[data-testid="watchlist-refresh"]').textContent.includes('Ainda não reavaliado')`));
     // F5.2: local filter by type and text.
     await evaluate(`document.querySelector('input[name="watchlist-filter"][value="domain"]').click()`);
     await until(async () => (await watchItems()).length === 0 && await evaluate(`document.body.textContent.includes('Nenhum item encontrado')`));

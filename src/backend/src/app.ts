@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import authRoutes from './modules/auth/auth.route';
 import lookupRoutes from './modules/lookup/lookup.route';
 import watchlistRoutes from './modules/watchlist/watchlist.route';
+import watchlistRefreshRoutes from './modules/watchlist/watchlist-refresh.route';
 import { corsOrigins, trustProxy } from './shared/config';
 
 // /health is public; each API module applies its own authentication in its router.
@@ -34,6 +35,7 @@ export function createApp(): Express {
   app.use('/api/auth', authRoutes);
   app.use('/api/lookup', lookupRoutes);
   app.use('/api/watchlist', watchlistRoutes);
+  app.use('/api/internal/watchlist', watchlistRefreshRoutes);
 
   app.get('/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date() });

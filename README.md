@@ -237,6 +237,39 @@ Sem `TRUST_PROXY`, `X-Forwarded-For` é ignorado. Sem `CORS_ORIGINS`, qualquer o
 
 **Limites conhecidos** (decisões D1–D3 da SPEC): os limites de login e de lookup, o single-flight e o intervalo mínimo por provedor ficam em memória **por instância** da função. Com várias instâncias ativas, o limite efetivo é multiplicado. O banco do deploy é um projeto Supabase separado do desenvolvimento local.
 
+### Reconsulta agendada da watchlist
+
+Especificação: [SPEC-FDE 010](SPEC/SPEC-FDE/2026-11-30-reconsulta-agendada-watchlist.md). Os itens da watchlist são reavaliados automaticamente, em lotes pequenos, para não gastar as cotas dos provedores.
+
+**Como funciona:** o workflow [`watchlist-refresh.yml`](.github/workflows/watchlist-refresh.yml) roda a cada 30 min no GitHub Actions (o GitHub pode atrasar ou pular execuções em horário de pico) e chama `POST /api/internal/watchlist/refresh` no backend com `Authorization: Bearer <WATCHLIST_REFRESH_SECRET>`. Cada chamada:
+
+1. pega um lease na tabela `JobLease`: se outra execução estiver rodando, termina sem consultar nada (`stoppedBy: "running"`);
+2. agrupa os itens de todos os usuários por indicador normalizado, para consultar cada IP, domínio ou hash uma vez só;
+3. escolhe os vencidos (nunca reavaliados primeiro, depois os mais antigos), no máximo `WATCHLIST_REFRESH_BATCH_SIZE` por execução e `WATCHLIST_REFRESH_DAILY_LIMIT` indicadores com coleta nas últimas 24 h, contados no banco;
+4. consulta pelo mesmo serviço do lookup (cache de 24 h, stale de até 48 h), esperando o intervalo mínimo dos provedores (`*_MIN_INTERVAL_MS`) entre um indicador e outro, e para antes de `WATCHLIST_REFRESH_DEADLINE_MS` ou se um provedor responder `rate_limited`;
+5. grava em cada item `lastCheckedAt`, `lastStatus` (`assessed`, `stale`, `insufficient_data`, `unavailable`, `unsupported`, `invalid`), `lastThreatScore` e `lastRiskLevel`. Quando as fontes falham sem cache, o último score válido é mantido. Sem métrica, o score fica `null`.
+
+Itens `email` (integração indisponível) e valores que o lookup recusa, como IP privado, recebem `unsupported`/`invalid` sem chamar provedor. A resposta traz só contagens (`checked`, `unsupported`, `invalid`, `skipped`, `remainingBudget`, `stoppedBy`), porque o log do workflow é público. `GET /api/watchlist` devolve os campos novos, e a tela da watchlist mostra a última reavaliação de cada item.
+
+| Variável (backend) | Padrão | Uso |
+| --- | --- | --- |
+| `WATCHLIST_REFRESH_SECRET` | vazio | 32+ caracteres (`openssl rand -hex 32`). Vazio: job desligado, a rota responde 404 |
+| `WATCHLIST_REFRESH_INTERVAL_SECONDS` | 86400 | idade mínima para reavaliar um indicador (3600–604800) |
+| `WATCHLIST_REFRESH_BATCH_SIZE` | 2 | indicadores por execução (1–50) |
+| `WATCHLIST_REFRESH_DAILY_LIMIT` | 100 | indicadores com coleta em 24 h (1–5000) |
+| `WATCHLIST_REFRESH_DEADLINE_MS` | 27000 | prazo de uma execução, abaixo dos 30 s da função (1000–290000) |
+
+Com os padrões e o VirusTotal a 15 s, cada execução reavalia até 2 indicadores, e o teto diário de 100 deixa cerca de 400 chamadas/dia do VirusTotal para as consultas dos usuários.
+
+**Para ligar em produção:**
+
+1. Aplicar a migration nova no Supabase (`db:validate`, `db:deploy`, `db:check`, como no passo 3 do deploy).
+2. Gerar o segredo e cadastrá-lo como `WATCHLIST_REFRESH_SECRET` no projeto backend da Vercel (Production) e como secret do repositório no GitHub (Settings → Secrets and variables → Actions).
+3. Criar a variável de repositório `KAPITRACE_API_URL` com a URL do backend (`https://<backend>.vercel.app`) e publicar o backend.
+4. Rodar o workflow uma vez por "Run workflow" e conferir a resposta. Sem a variável ou o secret, o workflow só avisa e termina sem erro.
+
+**Limites conhecidos:** o GitHub desativa workflows agendados de repositório público depois de 60 dias sem atividade. O orçamento conta indicadores distintos pela última reavaliação: com `WATCHLIST_REFRESH_INTERVAL_SECONDS` abaixo de 24 h, o mesmo indicador pode ser coletado mais de uma vez por dia e contar uma vez só. O intervalo por provedor continua por instância (D1 da SPEC-FDE 009), e as consultas dos usuários dividem a cota com o job.
+
 ### Score e cache real
 
 `GET /api/lookup/{ip|domain|hash}/{indicador}` exige `Authorization: Bearer <token>` e aceita IPv4/IPv6 públicos, MD5/SHA-1/SHA-256 e domínios normalizados. Sem token válido, retorna 401 antes de validação, cache ou chamadas externas. Com autenticação válida, tipos não suportados e entradas inválidas retornam 400 antes de consultar fornecedores. O ThreatScore mantém pesos 35/40/15/10 e renormaliza apenas métricas disponíveis; cobertura de evidência acompanha a análise. Sem métrica válida, o score é nulo, nunca zero por indisponibilidade.
