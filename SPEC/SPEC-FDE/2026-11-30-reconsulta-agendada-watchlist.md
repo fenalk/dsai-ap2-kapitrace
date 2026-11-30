@@ -3,7 +3,7 @@
 - **ID:** SPEC-FDE 010
 - **Prioridade:** P1
 - **Data:** 2026-11-30
-- **Status:** proposta
+- **Status:** aprovada em 2026-11-30 pela responsável pelo repositório, com as recomendações de D1–D3 (opção A nas três). SPEC: PR #80
 - **Agente:** Claude Code (Claude Opus 5.5)
 - **Origem:** issue #23 (item 3.2 da ordem de implementação), derivada do diagnóstico em #1
 - **SPECs relacionadas:** [SPEC-FDE 001](2026-11-18-consulta-indicadores-seguranca.md) (cache, stale, `partial`, prazos do lookup), [SPEC-2026-10-06-real-api](../2026-10-06-real-api-integration.md) (provedores, intervalos e cooldown), [SPEC-FDE 006](2026-11-24-experiencia-frontend.md) (tela da watchlist, F5), [SPEC-FDE 009](2026-11-29-deploy-vercel-supabase.md) (Vercel, estado por instância na D1, variáveis só em Production na D2)
@@ -111,9 +111,11 @@ Orçamento diário: o job conta, no banco, quantos indicadores distintos receber
 - Limpeza de cache vencido e monitoramento (#28).
 - Reavaliação disparada pelo usuário ("reavaliar agora"): o botão "Consultar" da F5.3 já faz isso pelo lookup.
 
-## 5. Decisões pendentes
+## 5. Decisões
 
 ### D1 — Onde roda o gatilho
+
+**Decidida em 2026-11-30: opção A.**
 
 A função da Vercel só roda quando chamada; alguém precisa chamar o endpoint em horário fixo.
 
@@ -123,10 +125,14 @@ A função da Vercel só roda quando chamada; alguém precisa chamar o endpoint 
 
 ### D2 — Frequência e orçamento padrão
 
+**Decidida em 2026-11-30: opção A.**
+
 - **A (recomendada):** os padrões de E6 — reavaliar cada indicador uma vez a cada 24 h, 2 por execução, no máximo 100 por dia.
 - **B:** valores mais conservadores (por exemplo, 48 h e 50 por dia), se as cotas reais das contas forem menores ou se o uso pelos usuários crescer. Os valores são variáveis de ambiente: mudar depois não exige código.
 
 ### D3 — Mostrar o resultado na tela agora
+
+**Decidida em 2026-11-30: opção A.**
 
 - **A (recomendada):** incluir E7 completo (API e tela). Sem a tela, a reavaliação não aparece para o usuário até o #24.
 - **B:** só a API devolve os campos; a tela fica para o #24.
