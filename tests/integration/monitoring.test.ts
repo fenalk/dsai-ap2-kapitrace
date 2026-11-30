@@ -109,6 +109,14 @@ describe('Monitoring and cache cleanup (SPEC-FDE 011)', () => {
     process.env.CRON_SECRET = 'short';
     assert.equal((await server.fetch('/api/internal/cache-cleanup', { headers: { Authorization: 'Bearer short' } })).status, 404);
     process.env.CRON_SECRET = SECRET;
+    // Invalid retention at runtime: sanitized 500 and a structured event, never a raw error.
+    const retention = process.env.LOOKUP_CACHE_RETENTION_SECONDS;
+    process.env.LOOKUP_CACHE_RETENTION_SECONDS = '60';
+    try {
+      const { result: broken, lines } = await captureLogs(() => server.fetch('/api/internal/cache-cleanup', { headers: { Authorization: `Bearer ${SECRET}` } }));
+      assert.equal(broken.status, 500); assert.deepEqual(await broken.json(), { error: 'Cache cleanup failed' });
+      assert.deepEqual(lines.map(line => { const event = JSON.parse(line); delete event.durationMs; return event; }), [{ event: 'cache_cleanup', result: 'error', error: 'Error' }]);
+    } finally { if (retention === undefined) delete process.env.LOOKUP_CACHE_RETENTION_SECONDS; else process.env.LOOKUP_CACHE_RETENTION_SECONDS = retention; }
     const missing = await server.fetch('/api/internal/cache-cleanup');
     assert.equal(missing.status, 401); assert.deepEqual(await missing.json(), { error: 'Unauthorized' });
     assert.equal((await server.fetch('/api/internal/cache-cleanup', { headers: { Authorization: `Bearer ${SECRET}x` } })).status, 401);

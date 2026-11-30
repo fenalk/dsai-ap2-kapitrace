@@ -41,8 +41,9 @@ export function createIssues({ token, repo, fetchImpl = globalThis.fetch }) {
     ensureLabel: () => call('POST', '/labels', { name: LABEL, color: 'B60205', description: 'Alerta do monitor do /health (SPEC-FDE 011)' }),
     open: body => call('POST', '/issues', { title: ISSUE_TITLE, body, labels: [LABEL] }),
     async close(number, body) {
-      await call('POST', `/issues/${number}/comments`, { body });
+      // Close first: if the comment fails, the issue is still closed and the next run does nothing.
       await call('PATCH', `/issues/${number}`, { state: 'closed', state_reason: 'completed' });
+      await call('POST', `/issues/${number}/comments`, { body });
     },
   };
 }

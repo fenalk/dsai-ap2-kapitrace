@@ -37,8 +37,9 @@ export function requireCronSecret(req: Request, res: Response, next: NextFunctio
 
 export async function runCacheCleanup(req: Request, res: Response): Promise<void> {
   const started = Date.now();
-  const retentionSeconds = cacheRetentionSeconds();
+  let retentionSeconds: number | undefined;
   try {
+    retentionSeconds = cacheRetentionSeconds();
     const deleted = await cleanup_expired_cache(new Date(), retentionSeconds);
     logEvent('cache_cleanup', { result: 'ok', ...deleted, retentionSeconds, durationMs: Date.now() - started });
     res.json({ deleted });
