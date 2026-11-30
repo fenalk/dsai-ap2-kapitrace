@@ -53,7 +53,8 @@ export function loginNotice(params: { get(name: string): string | null }): Login
 
 /** Navigation item that matches the current screen (F2.3); lookup without a valid type is IP. */
 export function activeNavKey(pathname: string, type: string | null): NavKey | null {
-  if (pathname === '/dashboard') return 'watchlist';
+  // The watchlist report (SPEC-FDE 012) is part of the watchlist section.
+  if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) return 'watchlist';
   if (pathname === '/lookup') return type === 'domain' || type === 'hash' ? type : 'ip';
   return null;
 }

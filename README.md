@@ -129,6 +129,7 @@ Especificação: [SPEC-FDE 006](SPEC/SPEC-FDE/2026-11-24-experiencia-frontend.md
 | `/login` | Abas "Entrar" / "Criar conta", mostrar/ocultar senha. Após entrar, vai ao destino `next` (somente caminhos internos) ou a `/lookup`. Avisos de "Você saiu" e "Sua sessão expirou". |
 | `/lookup` | Campo único com detecção do tipo (IP, domínio, hash), editável. Aceita indicadores "defanged" (`8.8.8[.]8`, `hxxps://…`) e URLs, mostrando "Consultando como: …". Skeleton durante a consulta (até 10 s) e contagem regressiva com `Retry-After`. Resultado com medidor do ThreatScore por faixa (Baixo, Suspeito, Alto, Crítico), cobertura de evidências ("—" sem análise), origem e datas legíveis, fontes agrupadas por estado, avisos de parcial/antigo, copiar e "Na watchlist". Últimas 8 consultas da sessão como atalho. |
 | `/dashboard` | Watchlist em tabela (desktop) ou cards (celular), filtro por tipo, busca, "Consultar" e remoção com "Desfazer" por 6 s. |
+| `/dashboard/relatorio` | Relatório da watchlist ([SPEC-FDE 012](SPEC/SPEC-FDE/2026-11-30-relatorio-pdf-watchlist.md)): filtro por tipo (IP, Domínio, Hash, "Todos"), pré-visualização e "Salvar em PDF" pela janela de impressão do navegador. Abre na mesma aba, pelo botão "Relatório PDF" da watchlist. |
 
 Layout: sidebar fixa a partir de 1024 px, recolhida só com ícones entre 768 e 1023 px, e gaveta com botão de menu abaixo de 768 px (fecha com Esc, clique fora ou ao navegar). Sem rolagem horizontal em 360, 390, 768 e 1280 px.
 
@@ -272,6 +273,14 @@ Com os padrões e o VirusTotal a 15 s, cada execução reavalia até 2 indicador
 4. Rodar o workflow uma vez por "Run workflow" e conferir a resposta. Sem a variável ou o secret, o workflow só avisa e termina sem erro.
 
 **Limites conhecidos:** o GitHub desativa workflows agendados de repositório público depois de 60 dias sem atividade. O orçamento conta indicadores distintos pela última reavaliação: com `WATCHLIST_REFRESH_INTERVAL_SECONDS` abaixo de 24 h, o mesmo indicador pode ser coletado mais de uma vez por dia e contar uma vez só. O intervalo por provedor continua por instância (D1 da SPEC-FDE 009), e as consultas dos usuários dividem a cota com o job.
+
+### Relatório em PDF da watchlist
+
+Especificação: [SPEC-FDE 012](SPEC/SPEC-FDE/2026-11-30-relatorio-pdf-watchlist.md). `GET /api/watchlist/report?types=ip,domain,hash` (JWT; `types` ausente ou `all` = os três) devolve os itens do próprio usuário, até 200 por relatório, com cabeçalho (e-mail, data e hora de geração, filtros e totais). Cada item traz ThreatScore e nível de risco, confiança, fontes com status, data da última avaliação e as marcações `stale`/`partial`.
+
+O relatório **não consulta provedores** nem grava nada. Ele lê o cache de lookup em lote, uma consulta por tipo: o cache dentro da validade sai como avaliado, e o vencido com até 48 h sai como desatualizado. Sem cache, usa o resultado da reavaliação agendada, também marcado como desatualizado. Sem nenhum dos dois, o item sai "Sem dados", nunca com score `0`. IP privado sai como "não pode ser consultado", e itens `email` ficam fora, só contados no cabeçalho.
+
+O PDF é gerado no navegador: a página `/dashboard/relatorio` tem um CSS de impressão (A4, só o relatório, cabeçalho da tabela repetido nas páginas), e o botão "Salvar em PDF" abre a janela de impressão, onde se escolhe "Salvar como PDF". Não há dependência nova.
 
 ### Monitoramento e limpeza do cache
 

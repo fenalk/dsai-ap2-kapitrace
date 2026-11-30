@@ -308,6 +308,27 @@ it('browser: login errors, memory JWT, protected lookup/cache, watchlist, 401, r
     await until(async () => (await watchItems()).length === 0 && await evaluate(`[...document.querySelectorAll('[data-testid="toast"]')].some(t => t.textContent.includes('Removido'))`));
     await button('Desfazer');
     await until(async () => (await watchItems()).includes('8.8.8.8'));
+    // SPEC-FDE 012 (CA8): report page in the same tab (memory session), type filter, cache-only result, print.
+    await clientNavigate('/dashboard/relatorio');
+    await until(async () => await evaluate(`Boolean(document.querySelector('[data-testid="report-generate"]'))`));
+    await evaluate(`window.__printed = 0; window.print = () => { window.__printed++; }`);
+    await evaluate(`document.querySelector('[data-testid="report-type-all"]').click()`);
+    await until(async () => await evaluate(`!document.querySelector('[data-testid="report-type-ip"]').checked`));
+    await evaluate(`document.querySelector('[data-testid="report-generate"]').click()`);
+    await until(async () => await text('[data-testid="report-validation"]') === 'Selecione pelo menos um tipo.');
+    await evaluate(`document.querySelector('[data-testid="report-type-ip"]').click()`);
+    await evaluate(`document.querySelector('[data-testid="report-generate"]').click()`);
+    await until(async () => await evaluate(`document.querySelectorAll('[data-testid="report-item"]').length === 1`));
+    assert.equal(await evaluate(`document.querySelector('[data-testid="report-item"]').dataset.status`), 'assessed');
+    assert.equal(await evaluate(`document.querySelector('[data-testid="report-item"] code').textContent`), '8.8.8.8');
+    assert.equal(await text('[data-testid="report-user"]'), email);
+    assert.equal(await text('[data-testid="report-filters"]'), 'IP');
+    assert.equal(calls.length, 6, 'the report never calls a provider');
+    await evaluate(`document.querySelector('[data-testid="report-print"]').click()`);
+    assert.equal(await evaluate(`window.__printed`), 1);
+    assert.ok((await evaluate(`document.title`)).startsWith('KapiTrace - relatório da watchlist - '));
+    await evaluate(`document.querySelector('a[href="/dashboard"].btn').click()`);
+    await until(async () => await evaluate(`location.pathname === '/dashboard'`) && (await watchItems())?.includes('8.8.8.8'));
     // F5.3: "Consultar" reopens the lookup, which runs by itself (F2.2) and keeps "Na watchlist" (F4.13).
     await evaluate(`document.querySelector('[data-testid="watchlist-lookup"]').click()`);
     await until(async () => await evaluate(`location.pathname === '/lookup' && location.search === '?type=ip&q=8.8.8.8'`) && await lookupSource() === 'cache' && (await watchStatus())?.text === 'Na watchlist');
