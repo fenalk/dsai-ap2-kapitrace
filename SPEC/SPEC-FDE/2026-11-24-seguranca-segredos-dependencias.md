@@ -3,7 +3,7 @@
 - **ID:** SPEC-FDE 008
 - **Prioridade:** P0
 - **Data:** 2026-11-24
-- **Status:** implementada (PR #66; SPEC na PR #65). Decisões de 2026-11-29: D1 opção A, D2 e D3 com a recomendação. Pendentes: CA6 (PR de teste), CA8 (configuração do GitHub) e CA9 (confirmação manual)
+- **Status:** validada (2026-11-30). SPEC na PR #65; código na PR #66. Decisões de 2026-11-29: D1 opção A, D2 e D3 com a recomendação. CA6 (PR de teste #68, fechada sem merge), CA8 (configuração do GitHub) e CA9 (`JWT_SECRET` local) com evidência na issue #56. O `JWT_SECRET` do deploy ainda não existe e fica para o #20
 - **Agente:** Claude Code (Claude Opus 5.5)
 - **Origem:** issue #56 (item 1.5 da ordem de implementação, pré-requisito do deploy #20); verificação de segredos e dependências feita em 2026-11-24
 - **SPECs relacionadas:** [SPEC-FDE 004](2026-11-18-ci-code-review-ia-merge.md) (checks obrigatórios e caminhos sensíveis), [SPEC-FDE 007](2026-11-24-limite-tentativas-login.md) (outra pendência de segurança anterior ao deploy)
