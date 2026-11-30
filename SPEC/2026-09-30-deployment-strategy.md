@@ -1,5 +1,5 @@
 # Spec: 2026-09-30-deployment-strategy.md
 
-- **Status:** backlog. Arquivo reservado no scaffolding de 2026-09-30, **sem requisitos**.
+- **Status:** substituída pela [SPEC-FDE 009](SPEC-FDE/2026-11-29-deploy-vercel-supabase.md) (2026-11-29). Arquivo reservado no scaffolding de 2026-09-30, **sem requisitos**.
 
-Não use este arquivo como requisito nem o cite como SPEC relacionada. Para especificar este tema, crie uma SPEC nova em `SPEC/SPEC-FDE/` conforme [SPEC/README.md](README.md) e marque este arquivo como `substituída`, apontando para ela.
+Não use este arquivo como requisito nem o cite como SPEC relacionada. O deploy é especificado na [SPEC-FDE 009](SPEC-FDE/2026-11-29-deploy-vercel-supabase.md).
