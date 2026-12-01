@@ -24,6 +24,30 @@ O KapiTrace é uma plataforma de **inteligência de ameaças**. Você informa um
 
 ---
 
+## 📦 Entrega do ciclo FDE
+
+O ciclo FDE (2026-11-17 a 2026-11-30, SPEC-FDE 001–015) foi devolvido ao repositório original em [hug0mgs/dsai-ap1-kapitrace#10](https://github.com/hug0mgs/dsai-ap1-kapitrace/pull/10), com complemento em [#11](https://github.com/hug0mgs/dsai-ap1-kapitrace/pull/11). Os documentos ficam em [`entrega/`](entrega/):
+
+| Documento | Conteúdo |
+| --- | --- |
+| [Revisão do código gerado](entrega/revisao-codigo.md) | Verificações executadas (220 testes unitários, 109 de integração, build, lint, segredos), pontos fortes e 8 achados por severidade. Nenhum é alto; dois médios ficam para o backlog: limites de taxa por instância serverless e `AuditLog` sem retenção |
+| [Custo de uso medido](entrega/custo.md) | Tokens e US$ por sessão, medidos com [`token-cost.mjs`](entrega/token-cost.mjs) sobre os transcripts do Claude Code. Inclui o teto da revisão por IA no CI e o que consome em produção |
+| [Relatório final](entrega/relatorio-final.md) | Ponto de partida, o que foi entregue por fase e o estado de cada SPEC, backlog recomendado e lições |
+| [Notas de passagem](entrega/notas-passagem.md) | O que mudou, variáveis para ligar no repositório original, rollback (`git revert -m 1 44b7d61`) e custo em tokens |
+
+**Custo medido (Claude Code, Claude Opus 5.5, equivalente na API):**
+
+| Item | US$ |
+| --- | --: |
+| Sessões de desenvolvimento (28 transcripts, 1.780 chamadas) | 128,98 |
+| Sessão de entrega | 2,35 |
+| **Total** | **131,33** |
+| Revisão por IA no CI (DeepSeek, teto) | < 1,00 |
+
+Para medir de novo: `node entrega/token-cost.mjs ~/.claude/projects/<pasta-do-projeto>/*.jsonl`.
+
+---
+
 ## ⚙️ Como funciona uma consulta
 
 1. Você entra na conta (JWT). Só usuários autenticados consultam.
@@ -411,27 +435,49 @@ As regras para agentes de IA neste repositório estão em [`AGENTS.md`](AGENTS.m
 
 ---
 
-## 📦 Entrega do ciclo FDE
+## 🔁 Comparativo: original × fork
 
-O ciclo FDE (2026-11-17 a 2026-11-30, SPEC-FDE 001–015) foi devolvido ao repositório original em [hug0mgs/dsai-ap1-kapitrace#10](https://github.com/hug0mgs/dsai-ap1-kapitrace/pull/10), com complemento em [#11](https://github.com/hug0mgs/dsai-ap1-kapitrace/pull/11). Os documentos ficam em [`entrega/`](entrega/):
+Compara o último estado do repositório original antes do ciclo FDE, [`hug0mgs/dsai-ap1-kapitrace@2f8be88`](https://github.com/hug0mgs/dsai-ap1-kapitrace/commit/2f8be88) (2026-10-06), com o `main` deste fork em `3be645e` (2026-11-30). Números tirados com `git diff`/`git ls-tree` entre os dois commits.
 
-| Documento | Conteúdo |
-| --- | --- |
-| [Revisão do código gerado](entrega/revisao-codigo.md) | Verificações executadas (220 testes unitários, 109 de integração, build, lint, segredos), pontos fortes e 8 achados por severidade. Nenhum é alto; dois médios ficam para o backlog: limites de taxa por instância serverless e `AuditLog` sem retenção |
-| [Custo de uso medido](entrega/custo.md) | Tokens e US$ por sessão, medidos com [`token-cost.mjs`](entrega/token-cost.mjs) sobre os transcripts do Claude Code. Inclui o teto da revisão por IA no CI e o que consome em produção |
-| [Relatório final](entrega/relatorio-final.md) | Ponto de partida, o que foi entregue por fase e o estado de cada SPEC, backlog recomendado e lições |
-| [Notas de passagem](entrega/notas-passagem.md) | O que mudou, variáveis para ligar no repositório original, rollback (`git revert -m 1 44b7d61`) e custo em tokens |
+### Em números
 
-**Custo medido (Claude Code, Claude Opus 5.5, equivalente na API):**
+| Item | Original | Fork | Diferença |
+| --- | --: | --: | --- |
+| Commits desde a base | — | 192 | 124 sem contar merges, em 63 PRs mescladas |
+| Arquivos alterados | — | 193 | +18.042 / −2.934 linhas |
+| Módulos do backend | 5 | 7 | + `history`, `monitoring` |
+| Endpoints da API | 9 | 13 | + `/api/history`, `/api/watchlist/report`, 2 rotas internas protegidas por segredo |
+| Páginas do frontend | 4 | 6 | + relatório da watchlist, histórico |
+| Arquivos em `components/` e `lib/` do frontend | 5 | 26 | nova navegação e componentes compartilhados |
+| Migrations | 3 | 5 | + `provider_health`, `watchlist_refresh` (só aditivas) |
+| Workflows do GitHub Actions | 0 | 4 | `ci`, `ai-review`, `monitor`, `watchlist-refresh` |
+| Arquivos de teste | 16 | 39 | |
+| Casos de teste declarados (unit / integração / e2e) | 35 / 49 / 1 | 212 / 95 / 1 | o e2e é uma jornada única, ampliada para cobrir as telas novas |
+| Arquivos em `SPEC/` | 17 (4 com requisitos, 13 stubs) | 33 | + índice e SPEC-FDE 001–015 |
 
-| Item | US$ |
-| --- | --: |
-| Sessões de desenvolvimento (28 transcripts, 1.780 chamadas) | 128,98 |
-| Sessão de entrega | 2,35 |
-| **Total** | **131,33** |
-| Revisão por IA no CI (DeepSeek, teto) | < 1,00 |
+Linhas por área: frontend +3.669 / −1.832, testes +3.153, SPECs +2.423, CI (`.github/`) +1.379, backend +1.269 / −132, registros de sessão +4.233, entrega +343.
 
-Para medir de novo: `node entrega/token-cost.mjs ~/.claude/projects/<pasta-do-projeto>/*.jsonl`.
+### Por área
+
+| Área | Original | Fork |
+| --- | --- | --- |
+| Consulta | Integração com os 7 provedores no código, mas chaves vazias e nada em produção | Provedores ativos em produção (SPEC-FDE 001, 013); "não configurado" e "sem registro" não tornam o resultado parcial |
+| Login e cadastro | Sem limite de tentativas; mensagens genéricas | Limite por conta e por IP (429 + `Retry-After`), tempo de resposta igual para e-mail inexistente, mensagens claras e limites de tamanho (002, 003, 007) |
+| Histórico | `AuditLog` existia no schema, mas nenhum código gravava nele | Cada consulta autenticada é gravada; `GET /api/history` e página `/historico` com PDF (014, 015) |
+| Watchlist | CRUD | Reconsulta agendada com lease no banco e orçamento diário; relatório em PDF (010, 012) |
+| Monitoramento | `/health` simples | `/health` verifica banco e provedores; monitor a cada 15 min abre e fecha issue; limpeza diária de cache vencido (011) |
+| Frontend | 4 páginas soltas | Navegação comum em `(app)/`, nova base visual, acessibilidade e percurso completo no celular (006) |
+| CI e segurança | Nenhum workflow | 7 checks obrigatórios, revisão por IA com merge fail-closed, gitleaks, `npm audit` e Dependabot (004, 008) |
+| Deploy | Sem configuração versionada | Vercel (`vercel.json`, `api/index.ts`) + Supabase, CORS e `trust proxy` configuráveis (009) |
+| Documentação | README e SPECs datadas | + `AGENTS.md`, índice de SPECs com status, `FDE/investigacao.md`, registros em `prompts/sessoes/`, [`entrega/`](entrega/) |
+
+### O que continua igual
+
+- **Motor do ThreatScore** (`modules/threat-analyzer/`): nenhuma linha alterada. Pesos, renormalização e o princípio "sem métrica, score `null`" são os do original.
+- **Autenticação** (`middleware/auth.middleware.ts`): igual. O token continua sem revogação até expirar (24 h), e `authorize()` (RBAC) continua sem uso.
+- **Sessão só em memória:** recarregar a página ainda exige novo login. Está aguardando decisão do cliente (issue #21).
+- **Senha de 8 caracteres** sem regra de complexidade, divergente da SPEC de 2026-10-01.
+- **Consulta de e-mail:** segue no escopo, mas sem integração.
 
 ---
 
