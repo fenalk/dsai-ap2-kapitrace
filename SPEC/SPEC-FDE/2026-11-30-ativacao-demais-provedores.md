@@ -3,7 +3,7 @@
 - **ID:** SPEC-FDE 013
 - **Prioridade:** P2
 - **Data:** 2026-11-30
-- **Status:** aprovada em 2026-11-30 pela responsável pelo repositório, com as recomendações de D1 e D2 (opção A nas duas): `not_found` deixa de tornar o resultado parcial e nenhum modificador é ligado
+- **Status:** implementada em 2026-12-01 (SPEC: PR #91; código: PR #92, merge `c2bad1e`). Os sete provedores estão ativos em produção: chaves validadas localmente (E1) e `/health` com todos `ok` depois das consultas (evidências na issue #33). Aprovada em 2026-11-30 pela responsável pelo repositório, com as recomendações de D1 e D2 (opção A nas duas): `not_found` deixa de tornar o resultado parcial e nenhum modificador é ligado. Pendente para `validada`: CA5 (plano e limite de cada conta registrados na #33, com os intervalos ajustados se preciso) e a conferência do consumo depois de um dia
 - **Agente:** Claude Code (Claude Opus 5.5)
 - **Origem:** issue #33 (Fase 5, item "Demais provedores"), pedido da responsável pelo repositório, que vai cadastrar as chaves de Shodan, GreyNoise, AlienVault OTX e IPInfo. A chave do URLScan não funcionou.
 - **SPECs relacionadas:** [SPEC-2026-10-06-real-api](../2026-10-06-real-api-integration.md) (endpoints em §3, normalização por provedor em §5, regra de `partial` em §7, modificadores inativos em §11), [SPEC-2026-10-01](../2026-10-01-threat-analyzer.md) (pesos e modificadores, §3.3), [SPEC-FDE 001](2026-11-18-consulta-indicadores-seguranca.md) (regra de `partial` e D1 opção B), [SPEC-FDE 009](2026-11-29-deploy-vercel-supabase.md) (variáveis só em Production), [SPEC-FDE 010](2026-11-30-reconsulta-agendada-watchlist.md) (intervalo entre indicadores do job), [SPEC-FDE 011](2026-11-30-monitoramento-limpeza-cache.md) (`/health` com estado dos provedores)
