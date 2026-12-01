@@ -8,6 +8,30 @@
 
 ---
 
+## 📦 Entrega do ciclo FDE
+
+O ciclo FDE (2026-11-17 a 2026-11-30, SPEC-FDE 001–015) foi devolvido ao repositório original em [hug0mgs/dsai-ap1-kapitrace#10](https://github.com/hug0mgs/dsai-ap1-kapitrace/pull/10), com complemento em [#11](https://github.com/hug0mgs/dsai-ap1-kapitrace/pull/11). Os documentos ficam em [`entrega/`](entrega/):
+
+| Documento | Conteúdo |
+| --- | --- |
+| [Revisão do código gerado](entrega/revisao-codigo.md) | Verificações executadas (220 testes unitários, 109 de integração, build, lint, segredos), pontos fortes e 8 achados por severidade. Nenhum é alto; dois médios ficam para o backlog: limites de taxa por instância serverless e `AuditLog` sem retenção |
+| [Custo de uso medido](entrega/custo.md) | Tokens e US$ por sessão, medidos com [`token-cost.mjs`](entrega/token-cost.mjs) sobre os transcripts do Claude Code. Inclui o teto da revisão por IA no CI e o que consome em produção |
+| [Relatório final](entrega/relatorio-final.md) | Ponto de partida, o que foi entregue por fase e o estado de cada SPEC, backlog recomendado e lições |
+| [Notas de passagem](entrega/notas-passagem.md) | O que mudou, variáveis para ligar no repositório original, rollback (`git revert -m 1 44b7d61`) e custo em tokens |
+
+**Custo medido (Claude Code, Claude Opus 5.5, equivalente na API):**
+
+| Item | US$ |
+| --- | --: |
+| Sessões de desenvolvimento (28 transcripts, 1.780 chamadas) | 128,98 |
+| Sessão de entrega | 2,35 |
+| **Total** | **131,33** |
+| Revisão por IA no CI (DeepSeek, teto) | < 1,00 |
+
+Para medir de novo: `node entrega/token-cost.mjs ~/.claude/projects/<pasta-do-projeto>/*.jsonl`.
+
+---
+
 ## 🔎 O que é o KapiTrace
 
 O KapiTrace é uma plataforma de **inteligência de ameaças**. Você informa um **IP**, um **domínio** ou o **hash** de um arquivo, e a aplicação consulta até **7 serviços de reputação** ao mesmo tempo. Ela junta as evidências e mostra um **ThreatScore de 0 a 100**, com o nível de risco e o que cada fonte respondeu.
@@ -408,30 +432,6 @@ O CSS (vanilla, `globals.css`) segue um design system **escuro, de ciberseguran�
 O projeto segue **desenvolvimento guiado por especificação**: toda mudança de comportamento começa por uma SPEC, commitada antes do código. O [índice das SPECs](SPEC/README.md) mostra o status de cada uma (`proposta → aprovada → implementada → validada`), a ordem de implementação e as divergências conhecidas.
 
 As regras para agentes de IA neste repositório estão em [`AGENTS.md`](AGENTS.md).
-
----
-
-## 📦 Entrega do ciclo FDE
-
-O ciclo FDE (2026-11-17 a 2026-11-30, SPEC-FDE 001–015) foi devolvido ao repositório original em [hug0mgs/dsai-ap1-kapitrace#10](https://github.com/hug0mgs/dsai-ap1-kapitrace/pull/10), com complemento em [#11](https://github.com/hug0mgs/dsai-ap1-kapitrace/pull/11). Os documentos ficam em [`entrega/`](entrega/):
-
-| Documento | Conteúdo |
-| --- | --- |
-| [Revisão do código gerado](entrega/revisao-codigo.md) | Verificações executadas (220 testes unitários, 109 de integração, build, lint, segredos), pontos fortes e 8 achados por severidade. Nenhum é alto; dois médios ficam para o backlog: limites de taxa por instância serverless e `AuditLog` sem retenção |
-| [Custo de uso medido](entrega/custo.md) | Tokens e US$ por sessão, medidos com [`token-cost.mjs`](entrega/token-cost.mjs) sobre os transcripts do Claude Code. Inclui o teto da revisão por IA no CI e o que consome em produção |
-| [Relatório final](entrega/relatorio-final.md) | Ponto de partida, o que foi entregue por fase e o estado de cada SPEC, backlog recomendado e lições |
-| [Notas de passagem](entrega/notas-passagem.md) | O que mudou, variáveis para ligar no repositório original, rollback (`git revert -m 1 44b7d61`) e custo em tokens |
-
-**Custo medido (Claude Code, Claude Opus 5.5, equivalente na API):**
-
-| Item | US$ |
-| --- | --: |
-| Sessões de desenvolvimento (28 transcripts, 1.780 chamadas) | 128,98 |
-| Sessão de entrega | 2,35 |
-| **Total** | **131,33** |
-| Revisão por IA no CI (DeepSeek, teto) | < 1,00 |
-
-Para medir de novo: `node entrega/token-cost.mjs ~/.claude/projects/<pasta-do-projeto>/*.jsonl`.
 
 ---
 
