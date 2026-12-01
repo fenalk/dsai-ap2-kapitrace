@@ -435,6 +435,52 @@ Para medir de novo: `node entrega/token-cost.mjs ~/.claude/projects/<pasta-do-pr
 
 ---
 
+## 🔁 Comparativo: original × fork
+
+Compara o último estado do repositório original antes do ciclo FDE, [`hug0mgs/dsai-ap1-kapitrace@2f8be88`](https://github.com/hug0mgs/dsai-ap1-kapitrace/commit/2f8be88) (2026-10-06), com o `main` deste fork em `3be645e` (2026-11-30). Números tirados com `git diff`/`git ls-tree` entre os dois commits.
+
+### Em números
+
+| Item | Original | Fork | Diferença |
+| --- | --: | --: | --- |
+| Commits desde a base | — | 192 | 124 sem contar merges, em 63 PRs mescladas |
+| Arquivos alterados | — | 193 | +18.042 / −2.934 linhas |
+| Módulos do backend | 5 | 7 | + `history`, `monitoring` |
+| Endpoints da API | 9 | 13 | + `/api/history`, `/api/watchlist/report`, 2 rotas internas protegidas por segredo |
+| Páginas do frontend | 4 | 6 | + relatório da watchlist, histórico |
+| Arquivos em `components/` e `lib/` do frontend | 5 | 26 | nova navegação e componentes compartilhados |
+| Migrations | 3 | 5 | + `provider_health`, `watchlist_refresh` (só aditivas) |
+| Workflows do GitHub Actions | 0 | 4 | `ci`, `ai-review`, `monitor`, `watchlist-refresh` |
+| Arquivos de teste | 16 | 39 | |
+| Casos de teste declarados (unit / integração / e2e) | 35 / 49 / 1 | 212 / 95 / 1 | o e2e é uma jornada única, ampliada para cobrir as telas novas |
+| Arquivos em `SPEC/` | 17 (4 com requisitos, 13 stubs) | 33 | + índice e SPEC-FDE 001–015 |
+
+Linhas por área: frontend +3.669 / −1.832, testes +3.153, SPECs +2.423, CI (`.github/`) +1.379, backend +1.269 / −132, registros de sessão +4.233, entrega +343.
+
+### Por área
+
+| Área | Original | Fork |
+| --- | --- | --- |
+| Consulta | Integração com os 7 provedores no código, mas chaves vazias e nada em produção | Provedores ativos em produção (SPEC-FDE 001, 013); "não configurado" e "sem registro" não tornam o resultado parcial |
+| Login e cadastro | Sem limite de tentativas; mensagens genéricas | Limite por conta e por IP (429 + `Retry-After`), tempo de resposta igual para e-mail inexistente, mensagens claras e limites de tamanho (002, 003, 007) |
+| Histórico | `AuditLog` existia no schema, mas nenhum código gravava nele | Cada consulta autenticada é gravada; `GET /api/history` e página `/historico` com PDF (014, 015) |
+| Watchlist | CRUD | Reconsulta agendada com lease no banco e orçamento diário; relatório em PDF (010, 012) |
+| Monitoramento | `/health` simples | `/health` verifica banco e provedores; monitor a cada 15 min abre e fecha issue; limpeza diária de cache vencido (011) |
+| Frontend | 4 páginas soltas | Navegação comum em `(app)/`, nova base visual, acessibilidade e percurso completo no celular (006) |
+| CI e segurança | Nenhum workflow | 7 checks obrigatórios, revisão por IA com merge fail-closed, gitleaks, `npm audit` e Dependabot (004, 008) |
+| Deploy | Sem configuração versionada | Vercel (`vercel.json`, `api/index.ts`) + Supabase, CORS e `trust proxy` configuráveis (009) |
+| Documentação | README e SPECs datadas | + `AGENTS.md`, índice de SPECs com status, `FDE/investigacao.md`, registros em `prompts/sessoes/`, [`entrega/`](entrega/) |
+
+### O que continua igual
+
+- **Motor do ThreatScore** (`modules/threat-analyzer/`): nenhuma linha alterada. Pesos, renormalização e o princípio "sem métrica, score `null`" são os do original.
+- **Autenticação** (`middleware/auth.middleware.ts`): igual. O token continua sem revogação até expirar (24 h), e `authorize()` (RBAC) continua sem uso.
+- **Sessão só em memória:** recarregar a página ainda exige novo login. Está aguardando decisão do cliente (issue #21).
+- **Senha de 8 caracteres** sem regra de complexidade, divergente da SPEC de 2026-10-01.
+- **Consulta de e-mail:** segue no escopo, mas sem integração.
+
+---
+
 ## 📜 Licença
 
 Projeto acadêmico — UFPA, DSAI (AP2, 2026), por **Fernanda Borges** e **Artur Gomes**. Derivado do KapiTrace da AP1 ([`hug0mgs/dsai-ap1-kapitrace`](https://github.com/hug0mgs/dsai-ap1-kapitrace)).
