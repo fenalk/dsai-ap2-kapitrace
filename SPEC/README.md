@@ -35,6 +35,7 @@ Mantido conforme a [SPEC-FDE 005](SPEC-FDE/2026-11-19-governanca-specs.md). Ao m
 | SPEC-FDE 010 | [SPEC-FDE/2026-11-30-reconsulta-agendada-watchlist.md](SPEC-FDE/2026-11-30-reconsulta-agendada-watchlist.md) | implementada | #23 | PR #80 (SPEC); código: PR #82 | Pendente: CA12 (manual, em produção). D1–D3 aprovadas com a recomendação (opção A) em 2026-11-30: gatilho no GitHub Actions a cada 30 min, padrões 24 h / 2 por execução / 100 por dia, resultado na tela. Endpoint interno com segredo próprio, lote pequeno com orçamento diário e lease no PostgreSQL. Base do #24 (alertas) |
 | SPEC-FDE 011 | [SPEC-FDE/2026-11-30-monitoramento-limpeza-cache.md](SPEC-FDE/2026-11-30-monitoramento-limpeza-cache.md) | implementada | #28 | PR #81 (SPEC); código: PR #83 | D1–D4 aprovadas com a recomendação (opção A) em 2026-11-30: alerta por GitHub Actions, limpeza por Vercel Cron, `rate_limited` neutro e indicador fora do log de requisições. `/health` passa a checar banco e provedores; a limpeza preserva o fallback `stale` de 48 h. Depende da 009; D2 coordenada com a 010 |
 | SPEC-FDE 012 | [SPEC-FDE/2026-11-30-relatorio-pdf-watchlist.md](SPEC-FDE/2026-11-30-relatorio-pdf-watchlist.md) | validada | #86 | PR #87 (SPEC); código: PR #88 | Validada em 2026-12-01: CA10 conferido em produção (evidências na #86). D1 e D2 aprovadas com a recomendação (opção A) em 2026-11-30: PDF no navegador (`window.print()`, sem dependência nova) e reavaliação usada quando não há cache. Lê só cache e reavaliação, sem chamar provedores. Depende da 010; mexe na tela da watchlist como o #24 |
+| SPEC-FDE 013 | [SPEC-FDE/2026-11-30-ativacao-demais-provedores.md](SPEC-FDE/2026-11-30-ativacao-demais-provedores.md) | aprovada | #33 | PR #91 (SPEC) | D1 e D2 aprovadas com a recomendação (opção A) em 2026-11-30: `not_found` deixa de tornar o resultado parcial e nenhum modificador é ligado. Ativa Shodan, GreyNoise, OTX e IPInfo com validação local de cada chave e intervalos pela cota real; URLScan fica desligado até ter chave válida. Altera a regra de `partial` da 001 só para `not_found` |
 
 "upstream" é o repositório de origem `hug0mgs/dsai-ap1-kapitrace`. Os demais números são issues/PRs deste repositório.
 
@@ -96,7 +97,7 @@ Cada item é uma SPEC nova a escrever (✏️), sem ordem obrigatória entre ele
 - #30 **Perfis de acesso (RBAC):** substitui `2026-09-30-auth-rbac.md`. `authorize()` existe, mas nenhuma rota o usa.
 - #31 **Gestão de conta:** troca e recuperação de senha, exclusão de conta, revogação de token.
 - #32 **Dashboard de ameaças:** substitui `2026-09-30-threat-dashboard.md`. Depende de 3.1.
-- #33 **Demais provedores** (Shodan, GreyNoise, URLScan, OTX, IPInfo) e **modificadores do ThreatScore**: o código já existe e falta ativar com evidência. Mudar o score exige atualizar `threat-score.service.ts`, os testes e a SPEC.
+- #33 **SPEC-FDE 013**: demais provedores (Shodan, GreyNoise, URLScan, OTX, IPInfo) e modificadores do ThreatScore. SPEC aprovada (D1 e D2 na opção A). A validação de cada chave é local e manual, e Shodan/GreyNoise só vão para produção depois da D1.
 - #34 **Integração com SIEM.**
 
 Os stubs que sobram (`backend-api-design`, `database-schema`, `domain-reputation`, `external-apis-integration`, `hash-reputation`, `ip-reputation`, `visao-geral`) já estão cobertos pelas SPECs de 2026-10-01/2026-10-06 e pela 001. Não há trabalho previsto para eles; podem ser marcados como `substituída` numa revisão futura.
@@ -111,7 +112,7 @@ Para trabalhar num desses temas, escreva uma SPEC nova em `SPEC/SPEC-FDE/` (seç
 
 ## Como criar uma SPEC nova
 
-- **Local e nome:** `SPEC/SPEC-FDE/AAAA-MM-DD-<slug-em-kebab-case>.md`, com a data de criação da SPEC (a mesma do campo **Data** do cabeçalho). O ID sequencial `SPEC-FDE NNN` fica só no cabeçalho e no índice (próximo: `013`).
+- **Local e nome:** `SPEC/SPEC-FDE/AAAA-MM-DD-<slug-em-kebab-case>.md`, com a data de criação da SPEC (a mesma do campo **Data** do cabeçalho). O ID sequencial `SPEC-FDE NNN` fica só no cabeçalho e no índice (próximo: `014`).
 - **Ordem:** a SPEC é commitada (e, se possível, mesclada numa PR própria) antes do código que a implementa.
 - **Não renomeie SPECs existentes:** trailers `Spec:` já gravados no histórico apontam para os caminhos atuais. Exceção: em 2026-11-24, a pedido da responsável pelo repositório, as SPECs-FDE 001, 002, 003, 005 e 006 trocaram o prefixo `NNN-` pela data de criação. Trailers anteriores citam os nomes antigos (`SPEC/SPEC-FDE/001-…`, etc.); para seguir o histórico, use `git log --follow -- <caminho novo>`.
 
