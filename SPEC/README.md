@@ -26,7 +26,7 @@ Mantido conforme a [SPEC-FDE 005](SPEC-FDE/2026-11-19-governanca-specs.md). Ao m
 | SPEC-FDE 001 | [SPEC-FDE/2026-11-18-consulta-indicadores-seguranca.md](SPEC-FDE/2026-11-18-consulta-indicadores-seguranca.md) | validada | #2 | PR #13; D1 (opção B): issue #17; validação manual: issue #18 | D1 resolvida (opção B). Validada com chaves reais em 2026-11-27 |
 | SPEC-FDE 002 | [SPEC-FDE/2026-11-18-melhoria-mensagem-erro-login.md](SPEC-FDE/2026-11-18-melhoria-mensagem-erro-login.md) | implementada | #3 | PR #57 | Pendente: CA8 manual (contraste e 360 px) |
 | SPEC-FDE 003 | [SPEC-FDE/2026-11-18-melhoria-preenchimento-cadastro.md](SPEC-FDE/2026-11-18-melhoria-preenchimento-cadastro.md) | implementada | #4 | PR #63 | Pendente: validação manual (seção 7, item 4). D1–D4 aprovadas com a recomendação (2026-11-27). Depende da 002. Muda limites de tamanho do `register` (E7). D4 (força da senha) fica para SPEC própria |
-| SPEC-FDE 004 | [SPEC-FDE/2026-11-18-ci-code-review-ia-merge.md](SPEC-FDE/2026-11-18-ci-code-review-ia-merge.md) | implementada | #8 | PRs #9 (SPEC), #10 e #11 | Conferência registrada do Definition of Done (E4, cenários "PR real") pendente |
+| SPEC-FDE 004 | [SPEC-FDE/2026-11-18-ci-code-review-ia-merge.md](SPEC-FDE/2026-11-18-ci-code-review-ia-merge.md) | validada | #8 | PRs #9 (SPEC), #10 e #11 | Validada em 2026-12-01 com ressalva (conferência na #26): E4 confirmada e cenários "PR real" demonstrados nas PRs #11, #68 e #83; o cenário "dois PRs elegíveis ao mesmo tempo" não foi demonstrado |
 | SPEC-FDE 005 | [SPEC-FDE/2026-11-19-governanca-specs.md](SPEC-FDE/2026-11-19-governanca-specs.md) | implementada | — | PRs #15 e #16 (E5) | Só governança; nenhum requisito muda |
 | SPEC-FDE 006 | [SPEC-FDE/2026-11-24-experiencia-frontend.md](SPEC-FDE/2026-11-24-experiencia-frontend.md) | implementada | #35 (#36–#42) | PR #43 (SPEC); F1: PR #44; F2: PR #45; F3: PR #46; F4: PR #47; F5: PR #48; F6: PR #49 | Pendente: validação manual (seção 8, "Manual"). Substitui o stub `2026-09-30-frontend-architecture.md`. Não altera os textos de login da 002/003 |
 | SPEC-FDE 007 | [SPEC-FDE/2026-11-24-limite-tentativas-login.md](SPEC-FDE/2026-11-24-limite-tentativas-login.md) | validada | #19 | PRs #54/#55 (SPEC); código: PR #59 | D1–D3 aprovadas com a recomendação. Validada em 2026-11-30: itens manuais 1 e 2 no deploy (evidência na #20), item 3 local (evidência na #19). Pré-requisito do deploy (#20). Não altera a tela: o texto do 429 é da 002 |
@@ -87,7 +87,7 @@ Legenda: ✅ concluída · 🔶 em andamento ou com pendência · ⏳ SPEC exist
 
 | Ordem | Item | Estado | Depende de | Observação |
 | --- | --- | --- | --- | --- |
-| 4.1 | #26 **SPEC-FDE 004**: CI, revisão por IA e merge automatizado | 🔶 | — | Mesclada (PRs #10/#11). Falta registrar a conferência do Definition of Done (E4 e cenários "PR real"). |
+| 4.1 | #26 **SPEC-FDE 004**: CI, revisão por IA e merge automatizado | ✅ | — | Validada em 2026-12-01 com ressalva: Definition of Done conferido na #26 (E4 e cenários "PR real" nas PRs #11, #68 e #83); falta só demonstrar "dois PRs elegíveis ao mesmo tempo". |
 | 4.2 | #27 **docker-compose** (banco, backend e frontend com um comando) | ✏️ | — | Não pode alterar as garantias de `scripts/run-tests.mjs`. |
 | 4.3 | #28 **SPEC-FDE 011**: monitoramento e limpeza de cache vencido | 🔶 | 1.3 | Implementada em 2026-11-30 (D1–D4 na opção A): `/health` com banco e provedores, logs sem indicador, limpeza diária por Vercel Cron e alerta por GitHub Actions. Falta aplicar a migration em produção e a validação manual (CA13). |
 
