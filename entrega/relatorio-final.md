@@ -36,7 +36,7 @@ Ver [`revisao-codigo.md`](revisao-codigo.md). Resumo: sem achados de severidade 
 
 ## 4. Custo
 
-Ver [`custo.md`](custo.md). Medido: a sessão de entrega (tokens e US$ no arquivo). Teto da revisão por IA no CI: < US$ 1 em 87 revisões. As sessões de desenvolvimento rodaram em outra máquina; o script `token-cost.mjs` fecha esse número onde os transcripts estão.
+Ver [`custo.md`](custo.md). Medido com `token-cost.mjs`: **US$ 128,98** nas sessões de desenvolvimento (28 transcripts, 1.780 chamadas ao Claude Opus 5.5) + US$ 2,35 na sessão de entrega = **US$ 131,33** em Claude Code, como custo equivalente na API. Teto da revisão por IA no CI: < US$ 1 em 87 revisões. As sessões no DeepSeek e no Copilot não têm contagem de uso.
 
 ## 5. Não feito (backlog recomendado, em ordem)
 

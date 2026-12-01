@@ -43,7 +43,7 @@ Depois do merge: `cd src/backend && npm install && npm run db:deploy && npm run 
 
 ## Rollback
 
-1. **Código:** a PR entra como merge commit. Desfazer com `git revert -m 1 <sha-do-merge>` e push no `main` (ou o botão "Revert" da PR no GitHub).
+1. **Código:** a PR entra como merge commit. O merge da PR #10 é o `44b7d61`: desfazer com `git revert -m 1 44b7d61` e push no `main` (ou o botão "Revert" da PR no GitHub).
 2. **Banco:** não precisa desfazer. As migrations só criam tabelas/colunas; o código antigo as ignora. Se quiser remover mesmo assim, rodar **depois** do revert do código:
    ```sql
    DROP TABLE "JobLease"; DROP TABLE "ProviderHealth";
@@ -62,7 +62,9 @@ Detalhes e script de medição em `entrega/custo.md`.
 | --- | --- | --- |
 | Sessão de entrega (revisão, custo, relatórios, PR): Claude Opus 5.5, medido | 3.299.286 (60 entrada, 157.325 escrita de cache, 3.118.478 leitura de cache, 23.423 saída) | 2,35 |
 | Revisão por IA no CI (DeepSeek, 87 revisões, teto) | ≤ 2,7 M entrada + 0,36 M saída | < 1,00 |
-| Sessões de desenvolvimento FDE (11, Claude Code) | não medido aqui: rodar `node entrega/token-cost.mjs ~/.claude/projects/<pasta>/` na máquina onde rodaram | — |
+| Sessões de desenvolvimento FDE (28 transcripts do Claude Code, 2026-11-17 a 2026-11-30): Claude Opus 5.5, medido | 304.315.368 (4.272 entrada, 4.491.423 escrita de cache, 298.149.701 leitura de cache, 1.669.972 saída) | 128,98 |
+| **Total Claude Code (desenvolvimento + entrega)** | **≈ 307,6 M** | **131,33** |
+| Sessões fora do Claude Code (DeepSeek em 2026-11-03, Copilot em 2026-11-17) | não medido: as ferramentas não deixaram contagem de uso | — |
 
 ## Pendências conhecidas
 

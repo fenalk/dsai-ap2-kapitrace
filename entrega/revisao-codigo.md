@@ -11,7 +11,8 @@
 | `npm run check:secrets` | passa (263 arquivos rastreados) |
 | `npm --prefix src/backend run build` (`tsc`) | passa |
 | `npm --prefix src/frontend run lint` / `build` | passam |
-| `test:integration` / `test:e2e` | **não rodados localmente** (sem Docker nesta máquina). No CI do fork, o último `main` (`Merge PR #96`) passou nos 7 checks obrigatórios |
+| `test:integration` | **109/109 passam** (15 suítes, 28,7 s; PostgreSQL 16 descartável), rodado depois da PR #10 na máquina de desenvolvimento |
+| `test:e2e` | não concluído localmente: o `next dev` da própria máquina já ocupava a pasta do frontend e o Next.js 16 recusa um segundo servidor (falha de ambiente, não do código). Coberto pelo CI: o último `main` do fork (`Merge PR #96`) passou nos 7 checks obrigatórios, inclusive `e2e` |
 
 ## 2. O que foi revisado
 

@@ -1,6 +1,6 @@
 # Custo de uso medido
 
-Data da medição: 2026-11-30. Moeda: US$. Preços: tabela pública da Anthropic em 2026-11 (Claude Opus 5.5: US$ 4 por 1M tokens de entrada, US$ 20 de saída, US$ 0,20 de leitura de cache; escrita de cache a 1,25× a entrada com TTL de 5 min ou 2× com TTL de 1 h).
+Data da medição: 2026-11-30 (seção 4 medida depois da PR #10, na máquina onde as sessões de desenvolvimento rodaram). Moeda: US$. Preços: tabela pública da Anthropic em 2026-11 (Claude Opus 5.5: US$ 4 por 1M tokens de entrada, US$ 20 de saída, US$ 0,20 de leitura de cache; escrita de cache a 1,25× a entrada com TTL de 5 min ou 2× com TTL de 1 h).
 
 ## 1. Como medir
 
@@ -39,17 +39,46 @@ Quase todo o volume é **leitura de cache** (o contexto é reenviado a cada cham
 
 É um teto, não a medição: `deepseek.mjs` descarta o campo `usage` da resposta. Para medir de fato, basta registrar `payload.usage` no log do job (só contagens, sem conteúdo).
 
-## 4. Não medido: sessões de desenvolvimento do FDE
+## 4. Medido: sessões de desenvolvimento do FDE
 
-As 11 sessões do Claude Code registradas em `prompts/sessoes/*-claude*.md` (2026-11-17 a 2026-11-30, 271 KB de diálogo exportado) foram executadas em outra máquina. Os transcripts JSONL com o campo `usage` ficam no `~/.claude/projects/` dessa máquina e não estão no repositório. Os `.md` exportados não trazem contagem de tokens. Por isso **não há número medido** para elas aqui, e não foi feita estimativa a partir do tamanho do texto: o contexto reenviado a cada chamada domina o custo e não aparece no diálogo exportado.
-
-**Para fechar o número**, quem executou as sessões roda na própria máquina:
+Medido na máquina onde as sessões rodaram, com o mesmo script, sobre todos os transcripts JSONL da pasta do projeto em `~/.claude/projects/` (excluída a sessão que fez esta medição, US$ 0,51). Não há transcripts de subagentes; todas as chamadas foram ao Claude Opus 5.5.
 
 ```bash
-node entrega/token-cost.mjs ~/.claude/projects/<pasta-do-projeto-kapitrace>/
+node entrega/token-cost.mjs ~/.claude/projects/<pasta-do-projeto-kapitrace>/*.jsonl
 ```
 
-e acrescenta a tabela nesta seção. Se a assinatura for um plano (Pro/Max), o valor em dólar é o **custo equivalente na API**, não a cobrança real.
+| Modelo | Chamadas | Entrada | Cache write | Cache read | Saída | Custo (US$) |
+| --- | --: | --: | --: | --: | --: | --: |
+| claude-opus-5-5 | 1780 | 4272 | 4491423 | 298149701 | 1669972 | 128.98 |
+
+Total: US$ 128.98 em 28 transcript(s).
+
+Por dia (data do início de cada transcript, horário de Brasília):
+
+| Dia | Transcripts | Chamadas | Custo (US$) |
+| --- | --: | --: | --: |
+| 2026-11-17 | 7 | 145 | 8,61 |
+| 2026-11-18 | 6 | 249 | 18,62 |
+| 2026-11-19 | 2 | 52 | 3,98 |
+| 2026-11-24 | 3 | 345 | 24,81 |
+| 2026-11-27 | 1 | 91 | 6,17 |
+| 2026-11-29 | 3 | 326 | 19,23 |
+| 2026-11-30 | 6 | 572 | 47,57 |
+
+São 28 transcripts para 11 registros em `prompts/sessoes/*-claude*.md`: nem toda sessão foi exportada (sessões curtas, retomadas ou de verificação ficam só no transcript). O número acima cobre todas.
+
+A **leitura de cache** é 98% dos tokens e, nas sessões longas, também a maior parcela do custo: US$ 59,63 em leitura de cache, US$ 35,93 em escrita de cache (TTL de 1 h, 2× a entrada) e US$ 33,40 em saída. Se a assinatura for um plano (Pro/Max), o valor em dólar é o **custo equivalente na API**, não a cobrança real.
+
+**Não medido:** as sessões fora do Claude Code (DeepSeek em 2026-11-03 e Copilot em 2026-11-17, ver `prompts/sessoes/`) não deixaram contagem de uso.
+
+### Total medido
+
+| Item | US$ |
+| --- | --: |
+| Sessões de desenvolvimento (seção 4) | 128,98 |
+| Sessão de entrega (seção 2) | 2,35 |
+| **Total Claude Code** | **131,33** |
+| Revisão por IA no CI (seção 3, teto) | < 1,00 |
 
 ## 5. Custo de operação em produção
 
