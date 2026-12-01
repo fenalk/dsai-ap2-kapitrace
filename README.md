@@ -291,6 +291,12 @@ Com os padrões e o VirusTotal a 15 s, cada execução reavalia até 2 indicador
 
 **Limites conhecidos:** o GitHub desativa workflows agendados de repositório público depois de 60 dias sem atividade. O orçamento conta indicadores distintos pela última reavaliação: com `WATCHLIST_REFRESH_INTERVAL_SECONDS` abaixo de 24 h, o mesmo indicador pode ser coletado mais de uma vez por dia e contar uma vez só. O intervalo por provedor continua por instância (D1 da SPEC-FDE 009), e as consultas dos usuários dividem a cota com o job.
 
+### Histórico de consultas
+
+Especificação: [SPEC-FDE 014](SPEC/SPEC-FDE/2026-11-30-historico-consultas-auditlog.md). Cada consulta autenticada que chega a um resultado grava uma linha em `AuditLog` (`action: lookup`). Ela guarda o tipo, o indicador normalizado, o resultado (`assessed`, `stale`, `insufficient_data` ou `unavailable`), a origem (`api`/`cache`) e o score (`null` sem métrica). Fontes, IP do cliente e erros não são gravados, nem entradas recusadas (400), 429 ou erros internos. Se a gravação falhar, a consulta responde normalmente e o log registra só a categoria do erro.
+
+`GET /api/history?limit=50` (JWT; `limit` de 1 a 100) devolve o histórico do próprio usuário, mais recente primeiro. Não há tela nem retenção automática ainda. A FK de `AuditLog` é `ON DELETE RESTRICT`: para apagar um usuário com histórico, apague antes as linhas dele em `AuditLog`.
+
 ### Relatório em PDF da watchlist
 
 Especificação: [SPEC-FDE 012](SPEC/SPEC-FDE/2026-11-30-relatorio-pdf-watchlist.md). `GET /api/watchlist/report?types=ip,domain,hash` (JWT; `types` ausente ou `all` = os três) devolve os itens do próprio usuário, até 200 por relatório, com cabeçalho (e-mail, data e hora de geração, filtros e totais). Cada item traz ThreatScore e nível de risco, confiança, fontes com status, data da última avaliação e as marcações `stale`/`partial`.

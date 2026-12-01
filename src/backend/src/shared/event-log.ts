@@ -38,6 +38,11 @@ const EVENTS = {
     result: oneOf(['error']),
     error: errorName,
   },
+  // SPEC-FDE 014: history write/read failures, category only.
+  history: {
+    result: oneOf(['error']),
+    error: errorName,
+  },
   // SPEC-FDE 012: only the failure category, never the user, filters or indicators.
   watchlist_report: {
     result: oneOf(['error']),

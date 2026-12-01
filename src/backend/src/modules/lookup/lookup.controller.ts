@@ -3,6 +3,9 @@ import { normalizeIndicator } from '../threat-analyzer/validators';
 import { IndicatorType, SourceResult } from '../intelligence/intelligence.service';
 import { logEvent, providerLabel } from '../../shared/event-log';
 import { lookup, LookupCapacityExceeded, LookupUnavailable } from './lookup.service';
+import { AuthRequest } from '../../middleware/auth';
+import { build_history_details, type HistoryResult } from '../history/history';
+import { recordLookupHistory } from '../history/history.service';
 
 export const lookupIndicator = async (req: Request, res: Response): Promise<void> => {
   const type = String(req.params.type || 'ip').toLowerCase();
@@ -16,12 +19,15 @@ export const lookupIndicator = async (req: Request, res: Response): Promise<void
   try {
     const result = await lookup(type as IndicatorType, indicator);
     logLookup(type, result.source === 'cache' ? result.stale ? 'stale' : 'cache' : result.assessmentStatus === 'insufficient_data' ? 'insufficient_data' : 'api', started, result.source === 'cache' && !result.stale ? undefined : result.sources);
+    // SPEC-FDE 014: awaited (Vercel may stop work after the response), but a failed write never changes the answer.
+    await recordLookupHistory((req as AuthRequest).user?.id, build_history_details({ type: type as IndicatorType, indicator, result: result.assessmentStatus as HistoryResult, source: result.source, threatScore: result.threatScore, riskLevel: result.riskLevel }));
     res.json(result);
   } catch (error) {
     if (!(error instanceof LookupCapacityExceeded)) logLookup(type, error instanceof LookupUnavailable ? 'unavailable' : 'error', started, error instanceof LookupUnavailable ? error.sources : undefined);
     if (error instanceof LookupCapacityExceeded) {
       res.status(503).json({ error: error.message });
     } else if (error instanceof LookupUnavailable) {
+      await recordLookupHistory((req as AuthRequest).user?.id, build_history_details({ type: type as IndicatorType, indicator, result: 'unavailable' }));
       const retry = Math.min(...error.sources.filter(source => source.retryAfter).map(source => source.retryAfter!));
       if (Number.isFinite(retry)) res.setHeader('Retry-After', retry);
       res.status(503).json({ error: error.message, sources: error.sources, threatScore: null, riskLevel: null, assessmentStatus: 'unavailable' });

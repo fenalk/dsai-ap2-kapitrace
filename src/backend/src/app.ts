@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import authRoutes from './modules/auth/auth.route';
 import lookupRoutes from './modules/lookup/lookup.route';
 import watchlistRoutes from './modules/watchlist/watchlist.route';
+import historyRoutes from './modules/history/history.route';
 import watchlistRefreshRoutes from './modules/watchlist/watchlist-refresh.route';
 import { corsOrigins, trustProxy } from './shared/config';
 import { health } from './modules/monitoring/health';
@@ -41,6 +42,7 @@ export function createApp(): Express {
   app.use('/api/auth', authRoutes);
   app.use('/api/lookup', lookupRoutes);
   app.use('/api/watchlist', watchlistRoutes);
+  app.use('/api/history', historyRoutes);
   // Vercel Cron (SPEC-FDE 011, D2): GET with Authorization: Bearer <CRON_SECRET>; 404 when the secret is not set.
   app.get('/api/internal/cache-cleanup', requireCronSecret, runCacheCleanup);
   app.use('/api/internal/watchlist', watchlistRefreshRoutes);
