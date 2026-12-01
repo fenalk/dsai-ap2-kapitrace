@@ -61,9 +61,9 @@ export function describeDetails(name: string, details: Record<string, unknown> =
   return lines;
 }
 
-/** Applicable sources that did not deliver evidence, used in the partial result notice. */
+/** Applicable sources that did not answer, used in the partial result notice. "Sem registro" (not_found) is an answer (SPEC-FDE 013, D1). */
 export function missingSources(sources: SourceInfo[]): SourceInfo[] {
-  return sources.filter(source => source.status !== 'ok' && source.status !== 'not_applicable');
+  return sources.filter(source => source.status !== 'ok' && source.status !== 'not_found' && source.status !== 'not_applicable');
 }
 
 /** Partial notice: sources that failed come first; unconfigured ones are a server setting, not a failure. */

@@ -20,6 +20,8 @@ describe('Lookup presentation (SPEC-FDE 001)', () => {
     assert.equal(statusText({ name: 'VIRUSTOTAL', status: 'rate_limited', retryAfter: 15 }), 'Limite de consultas — tente em 15 s');
     assert.equal(statusText({ name: 'VIRUSTOTAL', status: 'not_found' }), 'Sem registro');
     assert.deepEqual(missingSources([{ name: 'A', status: 'ok' }, { name: 'B', status: 'not_applicable' }, { name: 'C', status: 'rate_limited' }]).map(source => source.name), ['C']);
+    // SPEC-FDE 013 D1: "Sem registro" is an answer, not a missing source.
+    assert.deepEqual(missingSources([{ name: 'SHODAN', status: 'not_found' }, { name: 'GREYNOISE', status: 'timeout' }]).map(source => source.name), ['GREYNOISE']);
   });
   it('separates failed sources from unconfigured ones in the partial notice', () => {
     const sources = [{ name: 'ABUSEIPDB', status: 'ok' }, { name: 'VIRUSTOTAL', status: 'rate_limited', retryAfter: 15 }, { name: 'SHODAN', status: 'not_configured' }, { name: 'IPINFO', status: 'not_configured' }, { name: 'URLSCAN', status: 'not_applicable' }];

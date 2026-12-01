@@ -114,6 +114,8 @@ export async function collectIntelligence(type: IndicatorType, indicator: string
     const applicable = sources.filter(source => source.status !== 'not_applicable');
     // Unconfigured sources stay listed and lower confidence, but do not make the result partial (SPEC-FDE 001, D1 option B).
     const consulted = applicable.filter(source => source.status !== 'not_configured');
-    return { factors, analysis, sources, partial: consulted.some(source => source.status !== 'ok'), successful: applicable.some(source => source.status === 'ok' || source.status === 'not_found') };
+    // "No record" (not_found) is a complete answer from the source; only failures make the result partial (SPEC-FDE 013, D1).
+    const failed = consulted.filter(source => source.status !== 'ok' && source.status !== 'not_found');
+    return { factors, analysis, sources, partial: failed.length > 0, successful: applicable.some(source => source.status === 'ok' || source.status === 'not_found') };
   } finally { clearTimeout(timer); }
 }

@@ -169,6 +169,23 @@ Somente a URL do backend fica em `NEXT_PUBLIC_API_BASE_URL`. Todas as variantes 
 
 Com só esses dois provedores, AbuseIPDB cobre IP; domínio e hash dependem apenas do VirusTotal. A tela `/lookup` mostra o status de cada fonte (consultada, não configurada, não aplicável, com falha) e, quando nenhuma fonte responde (HTTP 503), explica a causa em português, incluindo o tempo de `Retry-After` no caso de limite de consultas. O backend expõe `Retry-After` via CORS para essa mensagem.
 
+**Ativando os demais provedores** ([SPEC-FDE 013](SPEC/SPEC-FDE/2026-11-30-ativacao-demais-provedores.md)):
+
+| Provedor | Aplica a | Efeito no ThreatScore |
+| --- | --- | --- |
+| Shodan | IP | métrica de exposição (portas 22/23/445/3389 e CVEs com CVSS ≥ 7), peso 0,15 |
+| GreyNoise Community | IPv4 | métrica de atividade suspeita (`malicious` = 100, `benign` = 0), peso 0,10 |
+| AlienVault OTX | IP, domínio, hash | nenhum: só contexto (quantidade de pulsos) |
+| URLScan | domínio | nenhum: só contexto (resultados da busca) |
+| IPInfo | IP | nenhum: só contexto (país, organização) |
+
+1. **Valide cada chave localmente** em `src/backend/.env` antes de produção: consulte `8.8.8.8`, um IP pouco conhecido, `example.com` e um hash. "Consultada" ou "Sem registro" indicam chave válida. "Indisponível" toda vez (plano sem acesso ao endpoint ou chave errada) reprova a chave: nesse caso, cada lookup sairia parcial, com cache de 5 min, gastando a cota de todos os provedores.
+2. Ajuste `<PROVEDOR>_MIN_INTERVAL_MS` ao limite real do painel de cada conta, considerando também a reavaliação agendada (até 100 indicadores/dia).
+3. Na Vercel (Production), cadastre a chave e o intervalo dos provedores aprovados, faça redeploy e confira o `/health`. Ordem recomendada: OTX e IPInfo (não mudam o score), depois Shodan e GreyNoise.
+4. Chave vazia deixa a fonte "Não configurada", sem piorar o resultado.
+
+"Sem registro" (`not_found`) é uma resposta completa da fonte e **não** torna o resultado parcial; só falhas (limite, tempo esgotado, indisponível, resposta inválida) tornam. Nenhum modificador do ThreatScore (C2, botnet, phishing, Tor, whitelist, infraestrutura) é ativado: os endpoints configurados não trazem evidência estruturada para eles.
+
 Timeout por fonte: 5s; deadline total: 10s; no máximo um retry para rede/502/503/504. 429 e 503 ativam cooldown conforme `Retry-After`. Intervalos por fornecedor e capacidade global são configuráveis no exemplo; ajuste às cotas da sua conta. O Lookup autenticado limita 30 consultas/minuto por IP, após validar o JWT. Limites e single-flight são locais a cada processo; múltiplas instâncias exigem coordenação compartilhada.
 
 ### Supabase/PostgreSQL
