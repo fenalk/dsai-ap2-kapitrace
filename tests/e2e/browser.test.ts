@@ -329,6 +329,19 @@ it('browser: login errors, memory JWT, protected lookup/cache, watchlist, 401, r
     assert.ok((await evaluate(`document.title`)).startsWith('KapiTrace - relatório da watchlist - '));
     await evaluate(`document.querySelector('a[href="/dashboard"].btn').click()`);
     await until(async () => await evaluate(`location.pathname === '/dashboard'`) && (await watchItems())?.includes('8.8.8.8'));
+    // SPEC-FDE 015 (CA3): history page lists this session's lookups, filters by type and prints.
+    await clientNavigate('/historico');
+    await until(async () => await evaluate(`[...document.querySelectorAll('[data-testid="history-item"] code')].some(code => code.textContent === '8.8.8.8')`));
+    await evaluate(`document.querySelector('[data-testid="history-filter-hash"]').click()`);
+    await until(async () => await text('[data-testid="history-filter-label"]') === 'Hash');
+    assert.ok(await evaluate(`[...document.querySelectorAll('[data-testid="history-item"]')].every(row => row.dataset.type === 'hash')`));
+    await evaluate(`document.querySelector('[data-testid="history-filter-all"]').click()`);
+    const printedBefore = await evaluate(`window.__printed`);
+    await evaluate(`document.querySelector('[data-testid="history-print"]').click()`);
+    assert.equal(await evaluate(`window.__printed`), printedBefore + 1);
+    assert.equal(calls.length, 6, 'the history page never calls a provider');
+    await clientNavigate('/dashboard');
+    await until(async () => (await watchItems())?.includes('8.8.8.8'));
     // F5.3: "Consultar" reopens the lookup, which runs by itself (F2.2) and keeps "Na watchlist" (F4.13).
     await evaluate(`document.querySelector('[data-testid="watchlist-lookup"]').click()`);
     await until(async () => await evaluate(`location.pathname === '/lookup' && location.search === '?type=ip&q=8.8.8.8'`) && await lookupSource() === 'cache' && (await watchStatus())?.text === 'Na watchlist');

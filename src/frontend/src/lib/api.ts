@@ -24,7 +24,7 @@ function parseRetryAfter(value: string | null): number | null {
 }
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const pathname = new URL(path, API_BASE).pathname;
-  const authenticated = /^\/api\/(?:lookup|watchlist)(?:\/|$)/.test(pathname) || pathname === '/api/auth/refresh';
+  const authenticated = /^\/api\/(?:lookup|watchlist|history)(?:\/|$)/.test(pathname) || pathname === '/api/auth/refresh';
   const requestToken = authenticated ? getSessionToken() : null;
   const headers = new Headers(options.headers);
   if (options.body) headers.set('Content-Type', 'application/json');

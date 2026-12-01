@@ -1043,3 +1043,10 @@ details.source-group > summary::marker { color: var(--text-dim); }
   .badge { border: 1px solid currentColor; background: transparent !important; color: #0f172a !important; }
   * { animation: none !important; transition: none !important; box-shadow: none !important; }
 }
+
+/* Lookup history report (SPEC-FDE 015): same report layout and print rules, its own columns. */
+.history-col-date { width: 17%; }
+.history-col-type { width: 10%; }
+.history-col-indicator { width: 37%; }
+.history-col-result { width: 22%; }
+.history-col-source { width: 14%; }
