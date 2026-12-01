@@ -3,7 +3,7 @@
 - **ID:** SPEC-FDE 014
 - **Prioridade:** P1
 - **Data:** 2026-11-30
-- **Status:** aprovada em 2026-11-30 pela responsável pelo repositório, com o escopo mínimo combinado (gravar as consultas e expor `GET /api/history`; tela, retenção e relatório ficam fora)
+- **Status:** validada em 2026-12-01: CA7 conferido em produção (consulta gravada no `AuditLog` e `/api/history` no ar; evidência na issue #22). Implementada na PR #94 (merge `ee5a0bb`, SPEC em `db472f3`, na mesma PR por causa do prazo). Aprovada em 2026-11-30 pela responsável pelo repositório, com o escopo mínimo combinado (gravar as consultas e expor `GET /api/history`; tela, retenção e relatório ficam fora)
 - **Agente:** Claude Code (Claude Opus 5.5)
 - **Origem:** issue #22 (item 3.1 da ordem de implementação), derivada do diagnóstico em #1
 - **SPECs relacionadas:** [SPEC-FDE 001](2026-11-18-consulta-indicadores-seguranca.md) (resultados do lookup: `assessed`, `stale`, `insufficient_data`, 503), [SPEC-FDE 011](2026-11-30-monitoramento-limpeza-cache.md) (log de requisições sem indicador), [SPEC-2026-10-06-supabase](../2026-10-06-supabase-postgresql-migration.md) (tabelas com RLS e acesso só pelo backend)
