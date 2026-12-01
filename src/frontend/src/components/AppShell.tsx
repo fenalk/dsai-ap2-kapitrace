@@ -10,6 +10,7 @@ interface NavItem { key: NavKey; label: string; href: string; icon: IconName; se
 
 const navItems: NavItem[] = [
   { key: 'watchlist', label: 'Watchlist', href: '/dashboard', icon: 'eye', section: 'Principal' },
+  { key: 'history', label: 'Histórico', href: '/historico', icon: 'file', section: 'Principal' },
   { key: 'ip', label: 'Consultar IP', href: '/lookup?type=ip', icon: 'globe', section: 'Consultas' },
   { key: 'domain', label: 'Consultar domínio', href: '/lookup?type=domain', icon: 'link', section: 'Consultas' },
   { key: 'hash', label: 'Consultar hash', href: '/lookup?type=hash', icon: 'hash', section: 'Consultas' },

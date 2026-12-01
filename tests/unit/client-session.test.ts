@@ -20,7 +20,7 @@ describe('Client session and mandatory Bearer transport', () => {
   it('does not call protected endpoints without a token', async () => {
     let calls = 0;
     globalThis.fetch = async () => { calls++; return json({}); };
-    for (const path of ['/api/lookup/ip/8.8.8.8','/api/watchlist','/api/auth/refresh','/api/lookup?type=ip']) await assert.rejects(api(path), AuthenticationError);
+    for (const path of ['/api/lookup/ip/8.8.8.8','/api/watchlist','/api/history','/api/auth/refresh','/api/lookup?type=ip']) await assert.rejects(api(path), AuthenticationError);
     assert.equal(calls, 0);
   });
   it('injects the current token automatically and replaces divergent caller headers', async () => {

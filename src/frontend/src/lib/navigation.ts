@@ -1,7 +1,7 @@
 // Pure navigation rules (no React, no I/O) for SPEC-FDE 006 F2: kept here so they are unit-testable.
 
 export type SessionEndReason = 'logout' | 'expired' | null;
-export type NavKey = 'watchlist' | 'ip' | 'domain' | 'hash';
+export type NavKey = 'watchlist' | 'history' | 'ip' | 'domain' | 'hash';
 
 const DEFAULT_AFTER_LOGIN = '/lookup';
 const BASE = 'http://kapitrace.invalid';
@@ -57,6 +57,7 @@ const WATCHLIST_PATHS = new Set(['/dashboard', '/dashboard/relatorio']);
 /** Navigation item that matches the current screen (F2.3); lookup without a valid type is IP. */
 export function activeNavKey(pathname: string, type: string | null): NavKey | null {
   if (WATCHLIST_PATHS.has(pathname)) return 'watchlist';
+  if (pathname === '/historico') return 'history';
   if (pathname === '/lookup') return type === 'domain' || type === 'hash' ? type : 'ip';
   return null;
 }
