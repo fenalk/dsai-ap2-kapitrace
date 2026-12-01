@@ -14,8 +14,11 @@ describe('history page rules (CA1)', () => {
   });
   it('labels results without ever showing 0 for a missing metric', () => {
     assert.deepEqual(historyResultLabel({ result: 'assessed', threatScore: 84.6, riskLevel: 'HIGH' }), { text: 'Alto · 85', tone: 'risk-high' });
+    // A real 0 computed from evidence is a valid score, not missing data.
     assert.deepEqual(historyResultLabel({ result: 'stale', threatScore: 0, riskLevel: 'LOW' }), { text: 'Baixo · 0', tone: 'risk-low' });
     assert.deepEqual(historyResultLabel({ result: 'insufficient_data', threatScore: null, riskLevel: null }), { text: 'Sem dados', tone: 'neutral' });
+    // Even a malformed row with a score never shows one for insufficient_data.
+    assert.deepEqual(historyResultLabel({ result: 'insufficient_data', threatScore: 0, riskLevel: 'LOW' }), { text: 'Sem dados', tone: 'neutral' });
     assert.deepEqual(historyResultLabel({ result: 'unavailable', threatScore: null, riskLevel: null }), { text: 'Fontes indisponíveis', tone: 'warning' });
   });
   it('labels origin, type and filter', () => {

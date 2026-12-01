@@ -31,6 +31,8 @@ export function filterHistory(items: readonly HistoryItem[], filter: HistoryFilt
 /** "Alto · 85", "Sem dados" or "Fontes indisponíveis". Never "0" for a missing metric. */
 export function historyResultLabel(item: Pick<HistoryItem, 'result' | 'threatScore' | 'riskLevel'>): { text: string; tone: BadgeTone } {
   if (item.result === 'unavailable') return { text: 'Fontes indisponíveis', tone: 'warning' };
+  // No valid metric: never a score, whatever else the row carries. A real 0 from evidence (assessed/stale) stays.
+  if (item.result === 'insufficient_data') return { text: 'Sem dados', tone: 'neutral' };
   const band = riskBand(item.riskLevel);
   if (!band || typeof item.threatScore !== 'number' || !Number.isFinite(item.threatScore)) return { text: 'Sem dados', tone: 'neutral' };
   return { text: `${band.label} · ${Math.round(Math.min(100, Math.max(0, item.threatScore)))}`, tone: `risk-${band.tone}` };
