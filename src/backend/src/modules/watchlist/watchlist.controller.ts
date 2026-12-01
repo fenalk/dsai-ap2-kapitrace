@@ -7,6 +7,10 @@ import {
   isValidDomain,
   isValidHash
 } from '../threat-analyzer/validators';
+import { readCachedAssessments } from '../lookup/lookup.service';
+import { staleMaxAgeSeconds } from '../../shared/config';
+import { errorLabel, logEvent } from '../../shared/event-log';
+import { build_watchlist_report, parse_report_types, report_cache_requests } from './watchlist-report';
 
 export const getWatchlist = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -112,5 +116,41 @@ export const removeFromWatchlist = async (req: AuthRequest, res: Response): Prom
   } catch (error) {
     console.error('Error removing from watchlist:', error);
     res.status(500).json({ error: 'Failed to remove from watchlist' });
+  }
+};
+
+/**
+ * Report of the user's own items (SPEC-FDE 012, E3): reads only the lookup cache and the scheduled refresh result,
+ * never a provider. Nothing is stored and no indicator is logged.
+ */
+export const getWatchlistReport = async (req: AuthRequest, res: Response): Promise<void> => {
+  res.set('Cache-Control', 'no-store');
+  if (!req.user || !req.user.id) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+  const types = parse_report_types(req.query.types);
+  if (!types) {
+    res.status(400).json({ error: 'Validation Error', message: 'types must be "all" or a comma-separated list of ip, domain, hash' });
+    return;
+  }
+  // Failing step, logged as a fixed category: never the user, the filters or an indicator.
+  let stage: 'user' | 'watchlist' | 'cache' = 'user';
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { email: true } });
+    if (!user) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+    stage = 'watchlist';
+    const items = await prisma.watchlist.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'desc' } });
+    stage = 'cache';
+    const cache = await readCachedAssessments(report_cache_requests(items, types));
+    const now = Date.now();
+    const report = build_watchlist_report(items, cache, types, now, staleMaxAgeSeconds() * 1000);
+    res.json({ generatedAt: new Date(now).toISOString(), user: { email: user.email }, filters: { types }, ...report });
+  } catch (error) {
+    logEvent('watchlist_report', { result: 'error', stage, error: errorLabel(error) }, 'error');
+    res.status(500).json({ error: 'Failed to build watchlist report' });
   }
 };

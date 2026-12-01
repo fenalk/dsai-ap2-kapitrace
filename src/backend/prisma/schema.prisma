@@ -39,10 +39,23 @@ model Watchlist {
   itemValue String   // The IP, domain, hash, or email
   itemType  String   // 'ip', 'domain', 'hash', 'email'
   createdAt DateTime @default(now())
+  // Last scheduled refresh (SPEC-FDE 010); null until the first one.
+  lastCheckedAt   DateTime?
+  lastStatus      String?   // assessed, stale, insufficient_data, unavailable, unsupported, invalid
+  lastThreatScore Float?    // null without a valid metric; never 0 for missing evidence
+  lastRiskLevel   String?
   
   user      User     @relation(fields: [userId], references: [id])
 
   @@index([userId, createdAt(sort: Desc)])
+  @@index([lastCheckedAt])
+}
+
+// Single-run lease for scheduled jobs across instances (SPEC-FDE 010, E4).
+model JobLease {
+  name       String   @id
+  ownerId    String
+  leaseUntil DateTime @db.Timestamptz(3)
 }
 
 model IpCache {
@@ -71,4 +84,14 @@ model EmailCache {
   threatScore Float
   data        String
   updatedAt   DateTime @updatedAt
+}
+
+// Last observed state of each consulted provider (SPEC-FDE 011, E1). Never stores URLs, keys or indicators.
+model ProviderHealth {
+  provider            String    @id
+  lastStatus          String
+  consecutiveFailures Int       @default(0)
+  lastOkAt            DateTime?
+  lastFailureAt       DateTime?
+  updatedAt           DateTime  @updatedAt
 }

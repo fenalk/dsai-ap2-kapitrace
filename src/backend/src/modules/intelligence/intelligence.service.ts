@@ -1,7 +1,7 @@
 import { isIP } from 'node:net';
 import { ThreatFactors, calculate_threat_score } from '../threat-analyzer/threat-score.service';
-import { getJson, ProviderError, SourceStatus } from './http';
-import { setting } from '../../shared/config';
+import { getJson, ProviderError, providerReadyInMs, SourceStatus } from './http';
+import { PROVIDER_KEYS, setting } from '../../shared/config';
 export type IndicatorType = 'ip' | 'domain' | 'hash';
 export interface SourceResult {
   name: string;
@@ -13,6 +13,21 @@ const record = (value: unknown): Record<string, unknown> => value !== null && ty
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const text = (value: unknown): string | undefined => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 256) : undefined;
 function requireShape(valid: boolean): void { if (!valid) throw new ProviderError('invalid_response'); }
+
+/** Whether a provider has an endpoint for this indicator type (GreyNoise Community is IPv4 only). */
+function applies(provider: string, type: IndicatorType, ipv6: boolean): boolean {
+  if (provider === 'ABUSEIPDB' || provider === 'SHODAN' || provider === 'IPINFO') return type === 'ip';
+  if (provider === 'GREYNOISE') return type === 'ip' && !ipv6;
+  if (provider === 'URLSCAN') return type === 'domain';
+  return true;
+}
+/** Milliseconds until every applicable, configured provider may be called again for this indicator (SPEC-FDE 010, E4). */
+export function providerWaitMs(type: IndicatorType, indicator: string): number {
+  const ipv6 = isIP(indicator) === 6;
+  return Math.max(0, ...Object.entries(PROVIDER_KEYS)
+    .filter(([name, key]) => applies(name, type, ipv6) && Boolean(process.env[key]?.trim()))
+    .map(([name]) => providerReadyInMs(name)));
+}
 
 // Extract only documented evidence: unknown/missing values never become clean scores.
 export function normalizeProvider(name: string, payload: unknown): { factors: ThreatFactors; details: Record<string, unknown> } {
@@ -69,13 +84,13 @@ export async function collectIntelligence(type: IndicatorType, indicator: string
   const encoded = encodeURIComponent(indicator);
   const ipv6 = isIP(indicator) === 6;
   const providers = [
-    { name: 'ABUSEIPDB', key: 'ABUSEIPDB_API_KEY', applies: type === 'ip', url: `https://api.abuseipdb.com/api/v2/check?ipAddress=${encoded}&maxAgeInDays=90`, header: 'Key' },
-    { name: 'VIRUSTOTAL', key: 'VIRUSTOTAL_API_KEY', applies: true, url: `https://www.virustotal.com/api/v3/${type === 'ip' ? 'ip_addresses' : type === 'domain' ? 'domains' : 'files'}/${encoded}`, header: 'x-apikey' },
-    { name: 'SHODAN', key: 'SHODAN_API_KEY', applies: type === 'ip', url: `https://api.shodan.io/shodan/host/${encoded}`, header: '' },
-    { name: 'GREYNOISE', key: 'GREYNOISE_API_KEY', applies: type === 'ip' && !ipv6, url: `https://api.greynoise.io/v3/community/${encoded}`, header: 'key' },
-    { name: 'OTX', key: 'OTX_API_KEY', applies: true, url: `https://otx.alienvault.com/api/v1/indicators/${type === 'ip' ? ipv6 ? 'IPv6' : 'IPv4' : type === 'hash' ? 'file' : 'domain'}/${encoded}/general`, header: 'X-OTX-API-KEY' },
-    { name: 'URLSCAN', key: 'URLSCAN_API_KEY', applies: type === 'domain', url: `https://urlscan.io/api/v1/search/?q=${encodeURIComponent(`page.domain:"${indicator}"`)}&size=10`, header: 'API-Key' },
-    { name: 'IPINFO', key: 'IPINFO_TOKEN', applies: type === 'ip', url: `https://ipinfo.io/${encoded}/json`, header: 'Authorization' }
+    { name: 'ABUSEIPDB', key: 'ABUSEIPDB_API_KEY', applies: applies('ABUSEIPDB', type, ipv6), url: `https://api.abuseipdb.com/api/v2/check?ipAddress=${encoded}&maxAgeInDays=90`, header: 'Key' },
+    { name: 'VIRUSTOTAL', key: 'VIRUSTOTAL_API_KEY', applies: applies('VIRUSTOTAL', type, ipv6), url: `https://www.virustotal.com/api/v3/${type === 'ip' ? 'ip_addresses' : type === 'domain' ? 'domains' : 'files'}/${encoded}`, header: 'x-apikey' },
+    { name: 'SHODAN', key: 'SHODAN_API_KEY', applies: applies('SHODAN', type, ipv6), url: `https://api.shodan.io/shodan/host/${encoded}`, header: '' },
+    { name: 'GREYNOISE', key: 'GREYNOISE_API_KEY', applies: applies('GREYNOISE', type, ipv6), url: `https://api.greynoise.io/v3/community/${encoded}`, header: 'key' },
+    { name: 'OTX', key: 'OTX_API_KEY', applies: applies('OTX', type, ipv6), url: `https://otx.alienvault.com/api/v1/indicators/${type === 'ip' ? ipv6 ? 'IPv6' : 'IPv4' : type === 'hash' ? 'file' : 'domain'}/${encoded}/general`, header: 'X-OTX-API-KEY' },
+    { name: 'URLSCAN', key: 'URLSCAN_API_KEY', applies: applies('URLSCAN', type, ipv6), url: `https://urlscan.io/api/v1/search/?q=${encodeURIComponent(`page.domain:"${indicator}"`)}&size=10`, header: 'API-Key' },
+    { name: 'IPINFO', key: 'IPINFO_TOKEN', applies: applies('IPINFO', type, ipv6), url: `https://ipinfo.io/${encoded}/json`, header: 'Authorization' }
   ];
   try {
     const sources: SourceResult[] = await Promise.all(providers.map(async provider => {
@@ -97,6 +112,10 @@ export async function collectIntelligence(type: IndicatorType, indicator: string
     }));
     const analysis = calculate_threat_score(factors, type);
     const applicable = sources.filter(source => source.status !== 'not_applicable');
-    return { factors, analysis, sources, partial: applicable.some(source => source.status !== 'ok'), successful: applicable.some(source => source.status === 'ok' || source.status === 'not_found') };
+    // Unconfigured sources stay listed and lower confidence, but do not make the result partial (SPEC-FDE 001, D1 option B).
+    const consulted = applicable.filter(source => source.status !== 'not_configured');
+    // "No record" (not_found) is a complete answer from the source; only failures make the result partial (SPEC-FDE 013, D1).
+    const failed = consulted.filter(source => source.status !== 'ok' && source.status !== 'not_found');
+    return { factors, analysis, sources, partial: failed.length > 0, successful: applicable.some(source => source.status === 'ok' || source.status === 'not_found') };
   } finally { clearTimeout(timer); }
 }

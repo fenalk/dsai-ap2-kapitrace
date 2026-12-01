@@ -1,15 +1,28 @@
 import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
+import { randomBytes } from 'node:crypto';
 import prisma from '../../shared/prisma';
 import { AuthRequest, JWT_ISSUER, JWT_AUDIENCE } from '../../middleware/auth';
 
 import { jwtSecret } from '../../shared/config';
+import { logRouteError } from '../../shared/error-log';
+
+/** Single bcrypt cost for stored passwords and for the dummy hash, so their timing cannot diverge. */
+const BCRYPT_COST = 10;
+// SPEC-FDE 007, E2: compared when the email does not exist, so both 401 paths take equivalent time.
+// Built from random bytes; no password in code can ever match it.
+const dummyHash = bcrypt.hash(randomBytes(32).toString('hex'), BCRYPT_COST);
+
+// Same limits as the login (below): an account the login would reject can never be created (SPEC-FDE 003, E7).
+const EMAIL_MAX = 254;
+const PASSWORD_MAX = 1024;
+const NAME_MAX = 100;
 
 /**
  * Validate password security standards:
  * - Minimum 8 characters
- * - Must not be all whitespace
+ * - Maximum 1024 characters (login limit)
  */
 function validatePasswordStrength(password: string): { valid: boolean; reason?: string } {
   if (!password || typeof password !== 'string') {
@@ -17,6 +30,9 @@ function validatePasswordStrength(password: string): { valid: boolean; reason?: 
   }
   if (password.length < 8) {
     return { valid: false, reason: 'Password must be at least 8 characters long' };
+  }
+  if (password.length > PASSWORD_MAX) {
+    return { valid: false, reason: `Password must be at most ${PASSWORD_MAX} characters long` };
   }
   return { valid: true };
 }
@@ -33,7 +49,8 @@ export const register = async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, password, name } = req.body;
 
-    if (!email || !isValidEmail(email)) {
+    // Explicit type check, as in login: no conversion of numbers, objects or arrays.
+    if (typeof email !== 'string' || !isValidEmail(email) || email.trim().length > EMAIL_MAX) {
       res.status(400).json({ error: 'Valid email address is required' });
       return;
     }
@@ -44,6 +61,13 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    // Absent or blank names are stored as null.
+    const trimmedName = name ? String(name).trim() : '';
+    if (trimmedName.length > NAME_MAX) {
+      res.status(400).json({ error: `Name must be at most ${NAME_MAX} characters long` });
+      return;
+    }
+
     const normalizedEmail = email.trim().toLowerCase();
     const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (existing) {
@@ -51,13 +75,13 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, BCRYPT_COST);
 
     const user = await prisma.user.create({
       data: {
         email: normalizedEmail,
         password: hashedPassword,
-        name: name ? String(name).trim() : null,
+        name: trimmedName || null,
         role: 'analyst'
       }
     });
@@ -67,7 +91,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       userId: user.id
     });
   } catch (error) {
-    console.error('Registration error:', error);
+    logRouteError('auth.register', error);
     res.status(500).json({ error: 'Registration failed' });
   }
 };
@@ -78,8 +102,8 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     res.setHeader('Pragma', 'no-cache');
     const { email, password } = req.body ?? {};
 
-    if (typeof email !== 'string' || !isValidEmail(email) || email.trim().length > 254 ||
-        typeof password !== 'string' || !password || password.length > 1024) {
+    if (typeof email !== 'string' || !isValidEmail(email) || email.trim().length > EMAIL_MAX ||
+        typeof password !== 'string' || !password || password.length > PASSWORD_MAX) {
       res.status(400).json({ error: 'Email and password are required' });
       return;
     }
@@ -87,6 +111,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     const normalizedEmail = email.trim().toLowerCase();
     const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (!user) {
+      await bcrypt.compare(password, await dummyHash);
       res.status(401).json({ error: 'Invalid credentials' });
       return;
     }
@@ -113,7 +138,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       }
     });
   } catch (error) {
-    console.error('Login error:', error);
+    logRouteError('auth.login', error);
     res.status(500).json({ error: 'Login failed' });
   }
 };
@@ -149,7 +174,7 @@ export const refreshToken = async (req: AuthRequest, res: Response): Promise<voi
       }
     });
   } catch (error) {
-    console.error('Refresh token error:', error);
+    logRouteError('auth.refresh', error);
     res.status(500).json({ error: 'Failed to refresh token' });
   }
 };

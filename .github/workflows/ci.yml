@@ -1,0 +1,152 @@
+# Verificação obrigatória de PRs para main (SPEC/SPEC-FDE/2026-11-18-ci-code-review-ia-merge.md, E1).
+# Os nomes dos jobs são os nomes dos checks obrigatórios na proteção da branch.
+# Estes jobs executam código do PR: sem secrets e com token somente leitura.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm run check:secrets
+
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/backend/package-lock.json
+      - run: npm ci --prefix src/backend
+      - run: npm run test:unit
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/backend/package-lock.json
+      - run: npm ci --prefix src/backend
+      # PostgreSQL 16 descartável via Docker do runner; DATABASE_URL de produção nunca é usada.
+      - run: npm run test:integration
+
+  build-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/backend/package-lock.json
+      - run: npm ci --prefix src/backend
+      - run: npm --prefix src/backend run build
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - run: npm ci --prefix src/frontend
+      - run: npm --prefix src/frontend run lint
+      - run: npm --prefix src/frontend run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            src/backend/package-lock.json
+            src/frontend/package-lock.json
+      - run: npm ci --prefix src/backend
+      - run: npm ci --prefix src/frontend
+      # O runner ubuntu-latest já traz Google Chrome em /usr/bin/google-chrome.
+      - run: npm run test:e2e
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+
+  # SPEC/SPEC-FDE/2026-11-24-seguranca-segredos-dependencias.md (E4, D1 opção A).
+  # npm audit lê só o lockfile (sem instalar); gitleaks fixado por digest varre o histórico da branch.
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Crítico bloqueia sempre, inclusive em dependência de desenvolvimento.
+      - run: npm --prefix src/backend audit --audit-level=critical
+      - run: npm --prefix src/frontend audit --audit-level=critical
+      # Alto bloqueia o que vai para produção.
+      - run: npm --prefix src/backend audit --omit=dev --audit-level=high
+      - run: npm --prefix src/frontend audit --omit=dev --audit-level=high
+      # Pull separado: falha de registro aparece como passo próprio, com tempo limitado.
+      - name: baixar gitleaks (v8.21.2)
+        timeout-minutes: 3
+        run: docker pull -q ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
+      # Achados já avaliados ficam em .gitleaksignore (caminho sensível, revisão humana).
+      # Sem --log-opts=--all de propósito (SPEC-FDE 008, E4: histórico da branch): com fetch-depth: 0
+      # o checkout traz todas as branches, e um segredo em outra branch deixaria vermelho um PR sem relação.
+      # A varredura de todas as branches é a verificação local do CA4 (README).
+      - name: gitleaks (v8.21.2)
+        timeout-minutes: 5
+        run: >-
+          docker run --rm --pull=never --network none -v "$GITHUB_WORKSPACE:/repo:ro"
+          ghcr.io/gitleaks/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
+          git /repo --redact --no-banner

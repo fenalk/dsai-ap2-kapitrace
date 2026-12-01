@@ -10,9 +10,15 @@ const domain = () => `resilience-${++sequence}.example.com`;
 describe('Lookup resilience at external HTTP boundary', () => {
   let server: TestServer;
   let lookup: TestServer['fetch'];
+  // beforeEach rewrites provider settings; restore the original environment after the suite.
+  const settings = [...keys, 'EXTERNAL_API_TIMEOUT_MS', 'LOOKUP_DEADLINE_MS', 'VIRUSTOTAL_MIN_INTERVAL_MS', 'EXTERNAL_API_MAX_CONCURRENCY', 'LOOKUP_REQUESTS_PER_MINUTE'];
+  const original = Object.fromEntries(settings.map(name => [name, process.env[name]]));
   before(async () => { server = await startTestServer();
     lookup = withBearer(server, await loginTestUser(server)); });
-  after(async () => { await server.close(); });
+  after(async () => {
+    for (const [name, value] of Object.entries(original)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    await server.close();
+  });
   beforeEach(() => {
     resetFixtures(); resetHttpState();
     for (const key of keys) delete process.env[key];
@@ -64,10 +70,58 @@ describe('Lookup resilience at external HTTP boundary', () => {
     await prisma.domainCache.update({ where: { domain: indicator }, data: { data: JSON.stringify(data) } });
     assert.equal((await lookup(`/api/lookup/domain/${indicator}`)).status, 503);
   });
+  it('SPEC-FDE 013 D1: "no record" from Shodan and GreyNoise keeps the result complete; a failure still makes it partial', async () => {
+    for (const key of ['ABUSEIPDB_API_KEY', 'SHODAN_API_KEY', 'GREYNOISE_API_KEY']) process.env[key] = 'test-only-key';
+    responses.set('api.shodan.io', () => json({ error: 'No information available for that IP.' }, 404));
+    responses.set('api.greynoise.io', () => json({ ip: '208.67.222.222', noise: false, riot: false, message: 'IP not observed' }, 404));
+    const res = await lookup('/api/lookup/ip/208.67.222.222');
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    const status = (name: string) => body.sources.find((source: { name: string }) => source.name === name)?.status;
+    assert.equal(status('SHODAN'), 'not_found'); assert.equal(status('GREYNOISE'), 'not_found');
+    assert.equal(body.partial, false);
+    assert.equal(Date.parse(body.expiresAt) - Date.parse(body.cachedAt), 86400000, 'complete result: 24 h cache');
+    // Same score as with Shodan and GreyNoise unconfigured: not_found adds no metric.
+    assert.equal(body.threatScore, 80);
+    responses.set('api.shodan.io', () => json({ error: 'server' }, 500));
+    const failed = await (await lookup('/api/lookup/ip/208.67.220.220')).json();
+    assert.equal(failed.sources.find((source: { name: string }) => source.name === 'SHODAN').status, 'unavailable');
+    assert.equal(failed.partial, true);
+    assert.equal(Date.parse(failed.expiresAt) - Date.parse(failed.cachedAt), 300000, 'partial result: 5 min cache');
+  });
   it('returns 503 without credentials rather than generating a mock score', async () => {
     delete process.env.VIRUSTOTAL_API_KEY;
     const res = await lookup(`/api/lookup/domain/${domain()}`);
     assert.equal(res.status, 503); assert.equal((await res.json()).threatScore, null); assert.equal(calls.length, 0);
+  });
+  it('with only AbuseIPDB and VirusTotal configured: assesses IP, reports 503 sources, Retry-After and CORS exposure', async () => {
+    process.env.ABUSEIPDB_API_KEY = 'test-only-key';
+    const ip = await lookup('/api/lookup/ip/8.8.8.8');
+    const body = await ip.json();
+    assert.equal(ip.status, 200);
+    const status = (sources: { name: string; status: string }[], name: string) => sources.find(source => source.name === name)?.status;
+    assert.equal(status(body.sources, 'ABUSEIPDB'), 'ok'); assert.equal(status(body.sources, 'VIRUSTOTAL'), 'ok');
+    assert.equal(body.sources.find((source: { name: string }) => source.name === 'ABUSEIPDB').details.abuseConfidenceScore, 80);
+    assert.ok(Number.isFinite(body.threatScore) && body.threatScore >= 0 && body.threatScore <= 100);
+    // D1 option B: unconfigured sources stay listed and lower confidence, but the result is not partial and gets the 24h TTL.
+    assert.equal(body.partial, false); assert.equal(status(body.sources, 'SHODAN'), 'not_configured');
+    assert.ok(body.analysis.confidencePercentage < 100);
+    assert.equal(Date.parse(body.expiresAt) - Date.parse(body.cachedAt), 86400000);
+    assert.deepEqual([...new Set(calls.map(url => url.hostname))].sort(), ['api.abuseipdb.com', 'www.virustotal.com']);
+    responses.set(host, () => json({}, 429, { 'Retry-After': '90' }));
+    const limited = await lookup(`/api/lookup/domain/${domain()}`, { headers: { Origin: 'http://localhost:3000' } });
+    assert.equal(limited.status, 503); assert.equal(limited.headers.get('retry-after'), '90');
+    assert.match(limited.headers.get('access-control-expose-headers') || '', /Retry-After/i);
+    const failure = await limited.json();
+    assert.equal(failure.threatScore, null);
+    assert.equal(status(failure.sources, 'VIRUSTOTAL'), 'rate_limited'); assert.equal(status(failure.sources, 'ABUSEIPDB'), 'not_applicable');
+    assert.equal(failure.sources.find((source: { name: string }) => source.name === 'VIRUSTOTAL').retryAfter, 90);
+    delete process.env.ABUSEIPDB_API_KEY; delete process.env.VIRUSTOTAL_API_KEY;
+    const none = await lookup('/api/lookup/ip/9.9.9.9');
+    const empty = await none.json();
+    assert.equal(none.status, 503); assert.equal(none.headers.get('retry-after'), null); assert.equal(empty.threatScore, null);
+    assert.ok(empty.sources.every((source: { status: string }) => ['not_configured', 'not_applicable'].includes(source.status)));
+    assert.equal(status(empty.sources, 'ABUSEIPDB'), 'not_configured'); assert.equal(status(empty.sources, 'VIRUSTOTAL'), 'not_configured');
   });
   it('honors 429 cooldown and Retry-After without retrying', async () => {
     responses.set(host, () => json({}, 429, { 'Retry-After': '120' }));
