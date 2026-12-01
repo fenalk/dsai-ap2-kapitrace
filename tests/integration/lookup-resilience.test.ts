@@ -70,6 +70,25 @@ describe('Lookup resilience at external HTTP boundary', () => {
     await prisma.domainCache.update({ where: { domain: indicator }, data: { data: JSON.stringify(data) } });
     assert.equal((await lookup(`/api/lookup/domain/${indicator}`)).status, 503);
   });
+  it('SPEC-FDE 013 D1: "no record" from Shodan and GreyNoise keeps the result complete; a failure still makes it partial', async () => {
+    for (const key of ['ABUSEIPDB_API_KEY', 'SHODAN_API_KEY', 'GREYNOISE_API_KEY']) process.env[key] = 'test-only-key';
+    responses.set('api.shodan.io', () => json({ error: 'No information available for that IP.' }, 404));
+    responses.set('api.greynoise.io', () => json({ ip: '208.67.222.222', noise: false, riot: false, message: 'IP not observed' }, 404));
+    const res = await lookup('/api/lookup/ip/208.67.222.222');
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    const status = (name: string) => body.sources.find((source: { name: string }) => source.name === name)?.status;
+    assert.equal(status('SHODAN'), 'not_found'); assert.equal(status('GREYNOISE'), 'not_found');
+    assert.equal(body.partial, false);
+    assert.equal(Date.parse(body.expiresAt) - Date.parse(body.cachedAt), 86400000, 'complete result: 24 h cache');
+    // Same score as with Shodan and GreyNoise unconfigured: not_found adds no metric.
+    assert.equal(body.threatScore, 80);
+    responses.set('api.shodan.io', () => json({ error: 'server' }, 500));
+    const failed = await (await lookup('/api/lookup/ip/208.67.220.220')).json();
+    assert.equal(failed.sources.find((source: { name: string }) => source.name === 'SHODAN').status, 'unavailable');
+    assert.equal(failed.partial, true);
+    assert.equal(Date.parse(failed.expiresAt) - Date.parse(failed.cachedAt), 300000, 'partial result: 5 min cache');
+  });
   it('returns 503 without credentials rather than generating a mock score', async () => {
     delete process.env.VIRUSTOTAL_API_KEY;
     const res = await lookup(`/api/lookup/domain/${domain()}`);
