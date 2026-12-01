@@ -8,6 +8,22 @@
 
 ---
 
+## 🔎 O que é o KapiTrace
+
+O KapiTrace é uma plataforma de **inteligência de ameaças**. Você informa um **IP**, um **domínio** ou o **hash** de um arquivo, e a aplicação consulta até **7 serviços de reputação** ao mesmo tempo. Ela junta as evidências e mostra um **ThreatScore de 0 a 100**, com o nível de risco e o que cada fonte respondeu.
+
+**O que você pode fazer:**
+
+- **Consultar indicadores:** IPv4/IPv6 públicos, domínios e hashes MD5, SHA-1 ou SHA-256. Aceita também indicadores "defanged" (`8.8.8[.]8`, `hxxps://…`) e URLs, de onde extrai o domínio.
+- **Entender o resultado:** score, faixa de risco (Baixo, Suspeito, Alto, Crítico), cobertura das evidências e o status de cada fonte (consultada, sem registro, não configurada, com falha).
+- **Acompanhar indicadores na watchlist:** guarde IPs, domínios e hashes, filtre por tipo e consulte de novo com um clique.
+- **Gerar relatórios em PDF:** da watchlist e do histórico de consultas, filtrados por tipo.
+- **Rever o que já consultou:** cada consulta fica no histórico da sua conta.
+
+**Princípio central: não fabricar reputação.** Sem evidência válida, o score fica vazio ("Sem dados"), nunca `0`. Se nenhuma fonte responde e não há cache, a API devolve 503 e explica o motivo. A aplicação **só lê** dados públicos dos provedores: não envia arquivos, não submete URLs e não faz varredura ativa. Consulta de **email** ainda não está disponível.
+
+---
+
 ## 📦 Entrega do ciclo FDE
 
 O ciclo FDE (2026-11-17 a 2026-11-30, SPEC-FDE 001–015) foi devolvido ao repositório original em [hug0mgs/dsai-ap1-kapitrace#10](https://github.com/hug0mgs/dsai-ap1-kapitrace/pull/10), com complemento em [#11](https://github.com/hug0mgs/dsai-ap1-kapitrace/pull/11). Os documentos ficam em [`entrega/`](entrega/):
@@ -29,22 +45,6 @@ O ciclo FDE (2026-11-17 a 2026-11-30, SPEC-FDE 001–015) foi devolvido ao repos
 | Revisão por IA no CI (DeepSeek, teto) | < 1,00 |
 
 Para medir de novo: `node entrega/token-cost.mjs ~/.claude/projects/<pasta-do-projeto>/*.jsonl`.
-
----
-
-## 🔎 O que é o KapiTrace
-
-O KapiTrace é uma plataforma de **inteligência de ameaças**. Você informa um **IP**, um **domínio** ou o **hash** de um arquivo, e a aplicação consulta até **7 serviços de reputação** ao mesmo tempo. Ela junta as evidências e mostra um **ThreatScore de 0 a 100**, com o nível de risco e o que cada fonte respondeu.
-
-**O que você pode fazer:**
-
-- **Consultar indicadores:** IPv4/IPv6 públicos, domínios e hashes MD5, SHA-1 ou SHA-256. Aceita também indicadores "defanged" (`8.8.8[.]8`, `hxxps://…`) e URLs, de onde extrai o domínio.
-- **Entender o resultado:** score, faixa de risco (Baixo, Suspeito, Alto, Crítico), cobertura das evidências e o status de cada fonte (consultada, sem registro, não configurada, com falha).
-- **Acompanhar indicadores na watchlist:** guarde IPs, domínios e hashes, filtre por tipo e consulte de novo com um clique.
-- **Gerar relatórios em PDF:** da watchlist e do histórico de consultas, filtrados por tipo.
-- **Rever o que já consultou:** cada consulta fica no histórico da sua conta.
-
-**Princípio central: não fabricar reputação.** Sem evidência válida, o score fica vazio ("Sem dados"), nunca `0`. Se nenhuma fonte responde e não há cache, a API devolve 503 e explica o motivo. A aplicação **só lê** dados públicos dos provedores: não envia arquivos, não submete URLs e não faz varredura ativa. Consulta de **email** ainda não está disponível.
 
 ---
 
