@@ -36,6 +36,7 @@ Mantido conforme a [SPEC-FDE 005](SPEC-FDE/2026-11-19-governanca-specs.md). Ao m
 | SPEC-FDE 011 | [SPEC-FDE/2026-11-30-monitoramento-limpeza-cache.md](SPEC-FDE/2026-11-30-monitoramento-limpeza-cache.md) | implementada | #28 | PR #81 (SPEC); código: PR #83 | D1–D4 aprovadas com a recomendação (opção A) em 2026-11-30: alerta por GitHub Actions, limpeza por Vercel Cron, `rate_limited` neutro e indicador fora do log de requisições. `/health` passa a checar banco e provedores; a limpeza preserva o fallback `stale` de 48 h. Depende da 009; D2 coordenada com a 010 |
 | SPEC-FDE 012 | [SPEC-FDE/2026-11-30-relatorio-pdf-watchlist.md](SPEC-FDE/2026-11-30-relatorio-pdf-watchlist.md) | validada | #86 | PR #87 (SPEC); código: PR #88 | Validada em 2026-12-01: CA10 conferido em produção (evidências na #86). D1 e D2 aprovadas com a recomendação (opção A) em 2026-11-30: PDF no navegador (`window.print()`, sem dependência nova) e reavaliação usada quando não há cache. Lê só cache e reavaliação, sem chamar provedores. Depende da 010; mexe na tela da watchlist como o #24 |
 | SPEC-FDE 013 | [SPEC-FDE/2026-11-30-ativacao-demais-provedores.md](SPEC-FDE/2026-11-30-ativacao-demais-provedores.md) | implementada | #33 | PR #91 (SPEC); código: PR #92 | Pendente: CA5 (plano e limite de cada conta na #33) e conferência do consumo após um dia. D1 e D2 aprovadas com a recomendação (opção A) em 2026-11-30: `not_found` deixa de tornar o resultado parcial e nenhum modificador é ligado. Sete provedores ativos em produção desde 2026-12-01 (`/health` com todos `ok`). Altera a regra de `partial` da 001 só para `not_found` |
+| SPEC-FDE 014 | [SPEC-FDE/2026-11-30-historico-consultas-auditlog.md](SPEC-FDE/2026-11-30-historico-consultas-auditlog.md) | aprovada | #22 | — | Escopo mínimo aprovado em 2026-11-30: grava cada consulta autenticada em `AuditLog` (tipo, indicador normalizado, resultado, origem, score) e expõe `GET /api/history` do próprio usuário. Sem migration. Tela, retenção e relatório ficam fora. Base do #25 |
 
 "upstream" é o repositório de origem `hug0mgs/dsai-ap1-kapitrace`. Os demais números são issues/PRs deste repositório.
 
@@ -75,7 +76,7 @@ Legenda: ✅ concluída · 🔶 em andamento ou com pendência · ⏳ SPEC exist
 
 | Ordem | Item | Estado | Depende de | Observação |
 | --- | --- | --- | --- | --- |
-| 3.1 | #22 **Histórico de consultas** (gravar em `AuditLog`) | ✏️ | Fase 1 | A tabela já existe nas migrations; nenhum código grava nela. Base para relatórios. |
+| 3.1 | #22 **SPEC-FDE 014**: histórico de consultas (gravar em `AuditLog`) | ⏳ | Fase 1 | SPEC aprovada com escopo mínimo: gravação das consultas e `GET /api/history`. Sem migration; tela e retenção ficam fora. Base para relatórios. |
 | 3.2 | #23 **SPEC-FDE 010**: reconsulta agendada da watchlist | 🔶 | 1.3 (onde o job roda) | Implementada na PR #82 (D1–D3 na opção A). Falta ligar em produção e conferir o CA12 (migration, segredo na Vercel e no GitHub, `KAPITRACE_API_URL`). Sem job agendado não há alertas. Respeita as cotas dos provedores com lote pequeno e orçamento diário. |
 | 3.3 | #24 **Alertas da watchlist** | ✏️ | 3.2 | Substitui o stub `2026-09-30-watchlist-alerts.md`. |
 | 3.4 | #25 **Relatório das consultas** | ✏️ | 3.1 | — |
@@ -112,7 +113,7 @@ Para trabalhar num desses temas, escreva uma SPEC nova em `SPEC/SPEC-FDE/` (seç
 
 ## Como criar uma SPEC nova
 
-- **Local e nome:** `SPEC/SPEC-FDE/AAAA-MM-DD-<slug-em-kebab-case>.md`, com a data de criação da SPEC (a mesma do campo **Data** do cabeçalho). O ID sequencial `SPEC-FDE NNN` fica só no cabeçalho e no índice (próximo: `014`).
+- **Local e nome:** `SPEC/SPEC-FDE/AAAA-MM-DD-<slug-em-kebab-case>.md`, com a data de criação da SPEC (a mesma do campo **Data** do cabeçalho). O ID sequencial `SPEC-FDE NNN` fica só no cabeçalho e no índice (próximo: `015`).
 - **Ordem:** a SPEC é commitada (e, se possível, mesclada numa PR própria) antes do código que a implementa.
 - **Não renomeie SPECs existentes:** trailers `Spec:` já gravados no histórico apontam para os caminhos atuais. Exceção: em 2026-11-24, a pedido da responsável pelo repositório, as SPECs-FDE 001, 002, 003, 005 e 006 trocaram o prefixo `NNN-` pela data de criação. Trailers anteriores citam os nomes antigos (`SPEC/SPEC-FDE/001-…`, etc.); para seguir o histórico, use `git log --follow -- <caminho novo>`.
 
