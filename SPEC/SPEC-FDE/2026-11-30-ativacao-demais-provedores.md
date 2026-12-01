@@ -3,11 +3,11 @@
 - **ID:** SPEC-FDE 013
 - **Prioridade:** P2
 - **Data:** 2026-11-30
-- **Status:** proposta
+- **Status:** aprovada em 2026-11-30 pela responsável pelo repositório, com as recomendações de D1 e D2 (opção A nas duas): `not_found` deixa de tornar o resultado parcial e nenhum modificador é ligado
 - **Agente:** Claude Code (Claude Opus 5.5)
 - **Origem:** issue #33 (Fase 5, item "Demais provedores"), pedido da responsável pelo repositório, que vai cadastrar as chaves de Shodan, GreyNoise, AlienVault OTX e IPInfo. A chave do URLScan não funcionou.
 - **SPECs relacionadas:** [SPEC-2026-10-06-real-api](../2026-10-06-real-api-integration.md) (endpoints em §3, normalização por provedor em §5, regra de `partial` em §7, modificadores inativos em §11), [SPEC-2026-10-01](../2026-10-01-threat-analyzer.md) (pesos e modificadores, §3.3), [SPEC-FDE 001](2026-11-18-consulta-indicadores-seguranca.md) (regra de `partial` e D1 opção B), [SPEC-FDE 009](2026-11-29-deploy-vercel-supabase.md) (variáveis só em Production), [SPEC-FDE 010](2026-11-30-reconsulta-agendada-watchlist.md) (intervalo entre indicadores do job), [SPEC-FDE 011](2026-11-30-monitoramento-limpeza-cache.md) (`/health` com estado dos provedores)
-- **Substitui:** a regra de `partial` da SPEC-FDE 001 (D1) só no que diz respeito a `not_found`, se a D1 desta SPEC for aprovada na opção A
+- **Substitui:** a regra de `partial` da SPEC-FDE 001 (D1) só no que diz respeito a `not_found` (D1 desta SPEC na opção A)
 
 ## Contexto
 
@@ -98,7 +98,9 @@ Na opção B, `riot: true` com `classification: benign` liga `isWhitelistedBenig
 - Coordenar cotas entre instâncias da função (D1 da SPEC-FDE 009 continua valendo).
 - Submeter URLs ao URLScan ou qualquer varredura ativa (continua proibido).
 
-## 5. Decisões pendentes
+## 5. Decisões
+
+Aprovadas em 2026-11-30: **D1 = A** e **D2 = A**.
 
 ### D1 — `not_found` torna o resultado parcial?
 
